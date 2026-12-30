@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Personal App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #fafaf9;
+      --surface-card: #ffffff;
+      --text-primary: #1c1c1e;
+      --text-secondary: #6e6e73;
+      --accent-done: #e85d35;
+      --nav-bg: rgba(255, 255, 255, 0.92);
+      --nav-pill: #efefef;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* App Views */
+    .app-view {
+      display: none;
+      width: 100%;
+      min-height: 100dvh;
+    }
+
+    .app-view.active-view {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Placeholder View (Today, Study, Journal) */
+    .placeholder-view {
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px calc(110px + env(safe-area-inset-bottom)) 24px;
+      text-align: center;
+      background: linear-gradient(180deg, #fafaf9 0%, #f3f3f1 100%);
+    }
+
+    /* Full-Screen Top Bar for Planner & Tracker */
+    .section-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px 16px;
+      background: rgba(232, 232, 230, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .topbar-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #2c2c2e;
+      background: rgba(255, 255, 255, 0.48);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .topbar-btn:hover {
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .topbar-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Dropdown Menu */
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 170px;
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+      padding: 6px;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 60;
+    }
+
+    .dropdown-menu.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .dropdown-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #1c1c1e;
+      background: transparent;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .dropdown-item:hover {
+      background: #f4f4f5;
+    }
+
+    /* Stacked Monochromatic Accordion (Shared by Planner & Tracker) */
+    .accordion-stack {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      flex: 1;
+      min-height: calc(100dvh - 64px);
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      background-color: #a0a09d;
+    }
+
+    .accordion-stack.tracker-stack {
+      background-color: #b0b0ab;
+    }
+
+    .acc-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid rgba(0, 0, 0, 0.045);
+      transition: flex-grow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .acc-section:first-child {
+      border-top: none;
+    }
+
+    .acc-header {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 22px 24px 18px 24px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .acc-title {
+      margin: 0;
+      font-size: clamp(1.4rem, 5.4vw, 1.75rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      color: #2c2c2e;
+      text-transform: uppercase;
+    }
+
+    .acc-subtitle {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(44, 44, 46, 0.62);
+      display: none;
+    }
+
+    .acc-section.expanded .acc-subtitle {
+      display: block;
+    }
+
+    .acc-section.expanded .acc-header {
+      padding-bottom: 12px;
+    }
+
+    /* Smooth Accordion Collapse Grid */
+    .acc-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .acc-section.expanded .acc-collapse {
+      grid-template-rows: 1fr;
+    }
+
+    .acc-collapse-inner {
+      overflow: hidden;
+    }
+
+    .acc-body {
+      padding: 0 24px 24px 24px;
+    }
+
+    /* Bullet-Only Task Items */
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 0;
+      min-height: 36px;
+    }
+
+    .task-bullet-btn {
+      width: 24px;
+      height: 24px;
+      margin-top: -1px;
+      margin-left: -4px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      border-radius: 9999px;
+      transition: background-color 0.15s ease;
+    }
+
+    .task-bullet-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .task-bullet-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: #2c2c2e;
+      transition: transform 0.16s ease, background-color 0.16s ease, width 0.16s ease, height 0.16s ease;
+    }
+
+    .task-bullet-btn.checked .task-bullet-dot {
+      width: 9px;
+      height: 9px;
+      background-color: var(--accent-done);
+      transform: scale(1.08);
+    }
+
+    .task-text {
+      flex: 1;
+      font-size: 15px;
+      line-height: 1.4;
+      color: #1c1c1e;
+      cursor: text;
+      word-break: break-word;
+      padding-top: 1px;
+      transition: opacity 0.18s ease, color 0.18s ease;
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      opacity: 0.45;
+      color: #48484a;
+    }
+
+    .task-edit-input {
+      flex: 1;
+      width: 100%;
+      font-size: 15px;
+      line-height: 1.38;
+      color: #1c1c1e;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      border-radius: 7px;
+      padding: 2px 7px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .task-delete-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: rgba(44, 44, 46, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+
+      
+      flex-shrink: 0;
+      opacity: 0.65;
+      transition: color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .task-item:hover .task-delete-btn,
+    .task-delete-btn:focus {
+      opacity: 1;
+    }
+
+    .task-delete-btn:hover {
+      color: #1c1c1e;
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    /* Inline Quick-Add Input */
+    .quick-add-input {
+      width: 100%;
+      margin-top: 10px;
+      padding: 8px 0 8px 30px;
+      font-size: 14.5px;
+      color: #1c1c1e;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .quick-add-input::placeholder {
+      color: rgba(44, 44, 46, 0.42);
+    }
+
+    /* Score Counter */
+    .section-score {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      justify-content: flex-end;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: rgba(44, 44, 46, 0.62);
+    }
+
+    /* Tracker Weekly Grid (Mon-Sun) */
+    .tracker-stack .acc-body {
+      padding: 0 18px 22px 18px;
+    }
+
+    @media (min-width: 480px) {
+      .tracker-stack .acc-body {
+        padding: 0 24px 24px 24px;
+      }
+    }
+
+    .tracker-grid {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tracker-grid-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) repeat(7, 28px);
+      align-items: center;
+      gap: 4px;
+      min-height: 38px;
+      padding: 3px 0;
+    }
+
+    @media (min-width: 480px) {
+      .tracker-grid-row {
+        grid-template-columns: minmax(0, 1fr) repeat(7, 34px);
+        gap: 6px;
+      }
+    }
+
+    .tracker-grid-header {
+      min-height: 24px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      margin-bottom: 2px;
+    }
+
+    .tracker-day-head {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: rgba(44, 44, 46, 0.58);
+      user-select: none;
+    }
+
+    .tracker-row-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      padding-right: 4px;
+    }
+
+    .tracker-row-label {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: #1c1c1e;
+      word-break: break-word;
+    }
+
+    .tracker-row-label.editable {
+      cursor: text;
+    }
+
+    .tracker-row-edit-input {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      font-size: 14px;
+      line-height: 1.3;
+      color: #1c1c1e;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      border-radius: 7px;
+      padding: 3px 6px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .tracker-row-delete-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: rgba(44, 44, 46, 0.38);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tracker-row-delete-btn:hover {
+      color: #1c1c1e;
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .tracker-cell-btn {
+      position: relative;
+      width: 28px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(44, 44, 46, 0.18);
+      background: rgba(255, 255, 255, 0.28);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      color: transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+    }
+
+    @media (min-width: 480px) {
+      .tracker-cell-btn {
+        width: 34px;
+        height: 34px;
+      }
+    }
+
+    .tracker-cell-btn:active {
+      transform: scale(0.93);
+    }
+
+    .tracker-cell-btn.checked {
+      background: var(--accent-done);
+      border-color: var(--accent-done);
+      color: #ffffff;
+    }
+
+    .tracker-cell-btn.has-note:not(.checked) {
+      border-color: #2c2c2e;
+      background: rgba(44, 44, 46, 0.12);
+    }
+
+    .tracker-cell-note-dot {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 4px;
+      height: 4px;
+      border-radius: 9999px;
+      background: currentColor;
+      opacity: 0.85;
+    }
+
+    .tracker-cell-btn.has-note:not(.checked) .tracker-cell-note-dot {
+      background: #2c2c2e;
+    }
+
+    .tracker-quick-add {
+      margin-top: 8px;
+      padding: 8px 4px;
+    }
+
+    .tracker-quran-notes {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tracker-quran-note-item {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.34);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      line-height: 1.35;
+      color: #1c1c1e;
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .tracker-quran-note-item:hover {
+      background: rgba(255, 255, 255, 0.58);
+    }
+
+    .tracker-quran-note-meta {
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: rgba(44, 44, 46, 0.7);
+      flex-shrink: 0;
+    }
+
+    .tracker-quran-hint {
+      font-size: 12.5px;
+      color: rgba(44, 44, 46, 0.56);
+      padding: 2px 0;
+    }
+
+    /* Floating Pill Bottom Navigation Bar */
+    .bottom-nav-wrapper {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 50;
+      padding-left: 12px;
+      padding-right: 12px;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .bottom-nav-wrapper.nav-hidden {
+      opacity: 0;
+      transform: translateY(26px);
+      pointer-events: none;
+    }
+
+    .bottom-nav {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      width: 100%;
+      max-width: 440px;
+      padding: 6px;
+      border-radius: 9999px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      pointer-events: auto;
+    }
+
+    .nav-indicator {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      width: calc((100% - 12px) / 5);
+      background-color: var(--nav-pill);
+      border-radius: 9999px;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .nav-item {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 9px 4px;
+      border-radius: 9999px;
+      background: transparent;
+      border: none;
+      color: #7c7c80;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .nav-item.active {
+      color: #111111;
+      font-weight: 600;
+    }
+
+    .nav-item svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.16);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Week Selector Buttons */
+    .week-option-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #e6e6e8;
+      background: #f7f7f8;
+      color: #1c1c1e;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .week-option-btn:hover {
+      background: #efefef;
+    }
+
+    .week-option-btn.active {
+      background: #2c2c2e;
+      border-color: #2c2c2e;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <!-- Placeholder View (Today, Study, Journal) -->
+  <main id="placeholder-view" class="app-view placeholder-view active-view">
+    <div class="max-w-xs mx-auto">
+      <h1 id="placeholder-title" class="text-3xl font-extrabold tracking-tight text-[#1c1c1e] mb-2">Today</h1>
+      <p id="placeholder-subtitle" class="text-sm text-[#6e6e73] leading-relaxed">
+        Your calm daily space. Use the navigation bar below to open your Planner or Tracker.
+      </p>
+    </div>
+  </main>
+
+  <!-- Planner View (Full-Screen, Hides Bottom Nav) -->
+  <section id="planner-view" class="app-view" aria-label="Planner">
+    <header class="section-topbar">
+      <button type="button" id="btn-planner-back" class="topbar-btn" aria-label="Back to Today">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 18l-6-6 6-6"></path>
+        </svg>
+      </button>
+
+      <span id="planner-week-label" class="pointer-events-none text-[11px] font-semibold tracking-wider uppercase text-[#2c2c2e]/75 bg-white/45 backdrop-blur-sm border border-black/5 px-3 py-1 rounded-full">
+        WEEK 1
+      </span>
+
+      <div class="relative">
+        <button type="button" id="btn-planner-menu" class="topbar-btn" aria-label="Planner options" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="5" r="1.75"></circle>
+            <circle cx="12" cy="12" r="1.75"></circle>
+            <circle cx="12" cy="19" r="1.75"></circle>
+          </svg>
+        </button>
+
+        <div id="planner-dropdown" class="dropdown-menu" role="menu">
+          <button type="button" id="planner-menu-plan" class="dropdown-item" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Plan</span>
+          </button>
+          <button type="button" id="planner-menu-filter" class="dropdown-item" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span>Filter week</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="planner-stack" class="accordion-stack"></div>
+  </section>
+
+  <!-- Tracker View (Full-Screen, Hides Bottom Nav) -->
+  <section id="tracker-view" class="app-view" aria-label="Tracker">
+    <header class="section-topbar">
+      <button type="button" id="btn-tracker-back" class="topbar-btn" aria-label="Back to Today">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 18l-6-6 6-6"></path>
+        </svg>
+      </button>
+
+      <span id="tracker-week-label" class="pointer-events-none text-[11px] font-semibold tracking-wider uppercase text-[#2c2c2e]/75 bg-white/45 backdrop-blur-sm border border-black/5 px-3 py-1 rounded-full">
+        WEEK 1
+      </span>
+
+      <div class="relative">
+        <button type="button" id="btn-tracker-menu" class="topbar-btn" aria-label="Tracker options" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="5" r="1.75"></circle>
+            <circle cx="12" cy="12" r="1.75"></circle>
+            <circle cx="12" cy="19" r="1.75"></circle>
+          </svg>
+        </button>
+
+        <div id="tracker-dropdown" class="dropdown-menu" role="menu">
+          <button type="button" id="tracker-menu-add" class="dropdown-item" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add item</span>
+          </button>
+          <button type="button" id="tracker-menu-filter" class="dropdown-item" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span>Filter week</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="tracker-stack" class="accordion-stack tracker-stack"></div>
+  </section>
+
+  <!-- Floating Pill Bottom Navigation Bar -->
+  <div id="bottom-nav-wrapper" class="bottom-nav-wrapper">
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <div id="nav-indicator" class="nav-indicator"></div>
+
+      <button type="button" class="nav-item active" data-tab="today" data-index="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8"></circle>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
+        </svg>
+        <span>Today</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="study" data-index="1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span>Study</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="planner" data-index="2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="15" y2="12"></line>
+          <line x1="4" y1="18" x2="10" y2="18"></line>
+        </svg>
+        <span>Planner</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="tracker" data-index="3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="6" y1="18" x2="6" y2="13"></line>
+          <line x1="12" y1="18" x2="12" y2="6"></line>
+          <line x1="18" y1="18" x2="18" y2="10"></line>
+        </svg>
+        <span>Tracker</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="journal" data-index="4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+        <span>Journal</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Planner Modal 1: Quick Add Task -->
+  <div id="planner-plan-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="planner-plan-title">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="planner-plan-title" class="text-lg font-bold text-[#1c1c1e]">Plan a task</h2>
+        <button type="button" class="modal-close text-[#6e6e73] hover:text-[#111] p-1" data-close="planner-plan-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="planner-plan-form" class="space-y-3.5">
+        <div>
+          <label for="planner-day-select" class="block text-xs font-semibold uppercase tracking-wide text-[#6e6e73] mb-1.5">Day</label>
+          <select id="planner-day-select" class="w-full rounded-xl border border-[#e5e5e7] bg-[#f7f7f8] px-3 py-2.5 text-sm text-[#1c1c1e] outline-none focus:border-[#2c2c2e]"></select>
+        </div>
+        <div>
+          <label for="planner-task-input" class="block text-xs font-semibold uppercase tracking-wide text-[#6e6e73] mb-1.5">Task</label>
+          <input id="planner-task-input" type="text" placeholder="What needs to get done?" required class="w-full rounded-xl border border-[#e5e5e7] bg-[#f7f7f8] px-3 py-2.5 text-sm text-[#1c1c1e] outline-none focus:border-[#2c2c2e]" />
+        </div>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-[#2c2c2e] text-white hover:bg-[#111111] transition-colors">
+          Add to Planner
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Planner Modal 2: Filter Week -->
+  <div id="planner-filter-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="planner-filter-title">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="planner-filter-title" class="text-lg font-bold text-[#1c1c1e]">Select week</h2>
+        <button type="button" class="modal-close text-[#6e6e73] hover:text-[#111] p-1" data-close="planner-filter-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="planner-week-list" class="space-y-2 max-h-60 overflow-y-auto mb-4"></div>
+      <button type="button" id="btn-planner-add-week" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-[#2c2c2e] text-white hover:bg-[#111111] transition-colors">
+        + Add new week
+      </button>
+    </div>
+  </div>
+
+  <!-- Tracker Modal 1: Quick Add Item -->
+  <div id="tracker-add-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tracker-add-title">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="tracker-add-title" class="text-lg font-bold text-[#1c1c1e]">Add tracker item</h2>
+        <button type="button" class="modal-close text-[#6e6e73] hover:text-[#111] p-1" data-close="tracker-add-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="tracker-add-form" class="space-y-3.5">
+        <div>
+          <label for="tracker-category-select" class="block text-xs font-semibold uppercase tracking-wide text-[#6e6e73] mb-1.5">Category</label>
+          <select id="tracker-category-select" class="w-full rounded-xl border border-[#e5e5e7] bg-[#f7f7f8] px-3 py-2.5 text-sm text-[#1c1c1e] outline-none focus:border-[#2c2c2e]"></select>
+        </div>
+        <div>
+          <label for="tracker-item-input" class="block text-xs font-semibold uppercase tracking-wide text-[#6e6e73] mb-1.5">Item</label>
+          <input id="tracker-item-input" type="text" placeholder="e.g., Read 1 page, Morning adhkar..." required class="w-full rounded-xl border border-[#e5e5e7] bg-[#f7f7f8] px-3 py-2.5 text-sm text-[#1c1c1e] outline-none focus:border-[#2c2c2e]" />
+        </div>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-[#2c2c2e] text-white hover:bg-[#111111] transition-colors">
+          Add to Tracker
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tracker Modal 2: Filter Week -->
+  <div id="tracker-filter-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tracker-filter-title">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="tracker-filter-title" class="text-lg font-bold text-[#1c1c1e]">Select week</h2>
+        <button type="button" class="modal-close text-[#6e6e73] hover:text-[#111] p-1" data-close="tracker-filter-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="tracker-week-list" class="space-y-2 max-h-60 overflow-y-auto mb-4"></div>
+      <button type="button" id="btn-tracker-add-week" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-[#2c2c2e] text-white hover:bg-[#111111] transition-colors">
+        + Add new week
+      </button>
+    </div>
+  </div>
+
+  <!-- Tracker Modal 3: Quran Daily Progress -->
+  <div id="tracker-quran-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tracker-quran-modal-title">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="tracker-quran-modal-title" class="text-lg font-bold text-[#1c1c1e]">Quran Progress</h2>
+        <button type="button" class="modal-close text-[#6e6e73] hover:text-[#111] p-1" data-close="tracker-quran-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="tracker-quran-form" class="space-y-3.5">
+        <label class="flex items-center gap-2.5 text-sm font-medium text-[#1c1c1e] cursor-pointer select-none">
+          <input id="tracker-quran-done" type="checkbox" class="w-4 h-4 accent-[#e85d35] rounded" />
+          <span>Mark day completed</span>
+        </label>
+        <div>
+          <label for="tracker-quran-note" class="block text-xs font-semibold uppercase tracking-wide text-[#6e6e73] mb-1.5">Progress note</label>
+          <input id="tracker-quran-note" type="text" maxlength="120" placeholder="e.g., 2 pages, Surah Al-Mulk 1-10, 15 mins" class="w-full rounded-xl border border-[#e5e5e7] bg-[#f7f7f8] px-3 py-2.5 text-sm text-[#1c1c1e] outline-none focus:border-[#2c2c2e]" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="btn-tracker-quran-clear" class="py-2.5 px-4 rounded-xl text-sm font-semibold bg-[#f2f2f4] text-[#2c2c2e] hover:bg-[#e5e5e7] transition-colors">
+            Clear
+          </button>
+          <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold bg-[#2c2c2e] text-white hover:bg-[#111111] transition-colors">
+            Save progress
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         Constants
+      ===================================================================== */
+      const PLANNER_STORAGE_KEY = 'personal_app_planner_v3';
+      const TRACKER_STORAGE_KEY = 'personal_app_tracker_v1';
+
+      const PLANNER_SHADES = ['#E8E8E6', '#DDDDDA', '#D2D2CE', '#C6C6C2', '#B9B9B5', '#ACACA8', '#A0A09D'];
+      const TRACKER_SHADES = ['#E8E8E6', '#DDDDDA', '#D0D0CC', '#C1C1BC', '#B0B0AB'];
+
+      const PLANNER_DAYS = [
+        { key: 'monday', label: 'MONDAY', subtitle: 'Start of the week' },
+        { key: 'tuesday', label: 'TUESDAY', subtitle: 'Steady momentum' },
+        { key: 'wednesday', label: 'WEDNESDAY', subtitle: 'Midweek check-in' },
+        { key: 'thursday', label: 'THURSDAY', subtitle: 'Push forward' },
+        { key: 'friday', label: 'FRIDAY', subtitle: 'Wrap up key priorities' },
+        { key: 'saturday', label: 'SATURDAY', subtitle: 'Rest & recharge' },
+        { key: 'sunday', label: 'SUNDAY', subtitle: 'Plan the week ahead' }
+      ];
+
+      const TRACKER_CATEGORIES = [
+        { key: 'habits', label: 'HABITS', subtitle: 'Daily consistency' },
+        { key: 'prayer', label: 'PRAYER', subtitle: 'Five daily prayers' },
+        { key: 'sunnah', label: 'SUNNAH', subtitle: 'Voluntary acts & adhkar' },
+        { key: 'quran', label: 'QURAN', subtitle: 'Reading & revision' },
+        { key: 'workout', label: 'WORKOUT', subtitle: 'Strength & movement' }
+      ];
+
+      const TRACKER_DAYS = [
+        { key: 'mon', short: 'M', label: 'Monday' },
+        { key: 'tue', short: 'T', label: 'Tuesday' },
+        { key: 'wed', short: 'W', label: 'Wednesday' },
+        { key: 'thu', short: 'T', label: 'Thursday' },
+        { key: 'fri', short: 'F', label: 'Friday' },
+        { key: 'sat', short: 'S', label: 'Saturday' },
+        { key: 'sun', short: 'S', label: 'Sunday' }
+      ];
+
+      const TRACKER_PRAYER_NAMES = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+      const TRACKER_QURAN_MODES = [
+        { id: 'quran_reading', text: 'Reading' },
+        { id: 'quran_memorization', text: 'Memorization' },
+        { id: 'quran_revision', text: 'Revision' }
+      ];
+
+      const TRACKER_EDITABLE_CATEGORIES = ['habits', 'sunnah', 'workout'];
+
+      const PLACEHOLDER_INFO = {
+        today: {
+          title: 'Today',
+          subtitle: 'Your calm daily space. Use the navigation bar below to open your Planner or Tracker.'
+        },
+        study: {
+          title: 'Study',
+          subtitle: 'Dedicated space for notes, focus sessions, and learning goals.'
+        },
+        journal: {
+          title: 'Journal',
+          subtitle: 'A quiet place for daily reflections, gratitude, and thoughts.'
+        }
+      };
+
+      /* =====================================================================
+         Seed Data
+      ===================================================================== */
+      function createDefaultPlannerState() {
+        return {
+          activeWeekId: 'p_week_1',
+          expandedKey: 'monday',
+          weeks: [
+            {
+              id: 'p_week_1',
+              name: 'Week 1',
+              sections: {
+                monday: [
+                  { id: 'pt1', text: '5km run', done: true },
+                  { id: 'pt2', text: 'Read 10 pages', done: false },
+                  { id: 'pt3', text: 'Review weekly goals', done: false }
+                ],
+                tuesday: [
+                  { id: 'pt4', text: 'Deep work session (2h)', done: false }
+                ],
+                wednesday: [],
+                thursday: [],
+                friday: [],
+                saturday: [],
+                sunday: []
+              }
+            }
+          ]
+        };
+      }
+
+      function createEmptyDays(initialMonDone) {
+        const days = {};
+        TRACKER_DAYS.forEach((d) => {
+          days[d.key] = false;
+        });
+        if (initialMonDone) days.mon = true;
+        return days;
+      }
+
+      function createEmptyQuranDays() {
+        const days = {};
+        TRACKER_DAYS.forEach((d) => {
+          days[d.key] = { done: false, note: '' };
+        });
+        return days;
+      }
+
+      function createDefaultPrayerRows() {
+        return TRACKER_PRAYER_NAMES.map((name) => ({
+          id: 'prayer_' + name.toLowerCase(),
+          text: name,
+          days: createEmptyDays(false)
+        }));
+      }
+
+      function createDefaultQuranRows() {
+        return TRACKER_QURAN_MODES.map((mode) => ({
+          id: mode.id,
+          text: mode.text,
+          days: createEmptyQuranDays()
+        }));
+      }
+
+      function createDefaultTrackerState() {
+        return {
+          activeWeekId: 't_week_1',
+          expandedKey: 'habits',
+          weeks: [
+            {
+              id: 't_week_1',
+              name: 'Week 1',
+              sections: {
+                habits: [
+                  { id: 'th1', text: 'Wake up 5:00 AM', days: createEmptyDays(true) },
+                  { id: 'th2', text: 'Drink 2L water', days: createEmptyDays(false) },
+                  { id: 'th3', text: 'Read 20 mins', days: createEmptyDays(false) }
+                ],
+                prayer: createDefaultPrayerRows(),
+                sunnah: [
+                  { id: 'ts1', text: 'Duha prayer', days: createEmptyDays(false) },
+                  { id: 'ts2', text: 'Morning adhkar', days: createEmptyDays(true) },
+                  { id: 'ts3', text: 'Evening adhkar', days: createEmptyDays(false) }
+                ],
+                quran: createDefaultQuranRows(),
+                workout: [
+                  { id: 'tw1', text: 'Push-ups', days: createEmptyDays(false) },
+                  { id: 'tw2', text: 'Dumbbell rows', days: createEmptyDays(false) },
+                  { id: 'tw3', text: 'Squats', days: createEmptyDays(false) }
+                ]
+              }
+            }
+          ]
+        };
+      }
+
+      /* =====================================================================
+         LocalStorage Helpers
+      ===================================================================== */
+      function loadState(key, fallbackFactory) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.weeks) && parsed.weeks.length > 0) {
+              return parsed;
+            }
+          }
+        } catch (err) {
+          console.warn('Could not load state for ' + key, err);
+        }
+        return fallbackFactory();
+      }
+
+      function saveState(key, data) {
+        try {
+          localStorage.setItem(key, JSON.stringify(data));
+        } catch (err) {
+          console.warn('Could not save state for ' + key, err);
+        }
+      }
+
+      function normalizeBoolDays(rawDays, legacyDone) {
+        const days = createEmptyDays(false);
+        if (rawDays && typeof rawDays === 'object') {
+          TRACKER_DAYS.forEach((d) => {
+            days[d.key] = Boolean(rawDays[d.key]);
+          });
+        } else if (legacyDone === true) {
+          days.mon = true;
+        }
+        return days;
+      }
+
+      function normalizeTrackerRows(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        const rows = [];
+        rawList.forEach((item, idx) => {
+          if (!item || typeof item !== 'object') return;
+          const text = typeof item.text === 'string' ? item.text.trim() : '';
+          if (!text) return;
+          const id = typeof item.id === 'string' && item.id.trim()
+            ? item.id
+            : 'ti_' + Date.now() + '_' + idx;
+          rows.push({
+            id,
+            text,
+            days: normalizeBoolDays(item.days, item.done)
+          });
+        });
+        return rows;
+      }
+
+      function normalizePrayerRows(rawList) {
+        const defaults = createDefaultPrayerRows();
+        if (!Array.isArray(rawList)) return defaults;
+        return defaults.map((defRow) => {
+          const match = rawList.find((item) => {
+            if (!item || typeof item !== 'object') return false;
+            if (item.id === defRow.id) return true;
+            return typeof item.text === 'string' && item.text.trim().toLowerCase() === defRow.text.toLowerCase();
+          });
+          if (!match) return defRow;
+          return {
+            id: defRow.id,
+            text: defRow.text,
+            days: normalizeBoolDays(match.days, match.done)
+          };
+        });
+      }
+
+      function normalizeQuranRows(rawList) {
+        const defaults = createDefaultQuranRows();
+        if (!Array.isArray(rawList)) return defaults;
+
+        const isNewFormat = rawList.some((item) =>
+          item && typeof item === 'object' && item.days && typeof item.days === 'object'
+        );
+
+        if (isNewFormat) {
+          return defaults.map((defRow) => {
+            const match = rawList.find((item) =>
+              item && typeof item === 'object' && (item.id === defRow.id || (typeof item.text === 'string' && item.text.trim().toLowerCase() === defRow.text.toLowerCase()))
+            );
+            if (!match || !match.days || typeof match.days !== 'object') return defRow;
+            const days = createEmptyQuranDays();
+            TRACKER_DAYS.forEach((d) => {
+              const cell = match.days[d.key];
+              if (cell && typeof cell === 'object') {
+                days[d.key] = {
+                  done: Boolean(cell.done),
+                  note: typeof cell.note === 'string' ? cell.note.slice(0, 120) : ''
+                };
+              }
+            });
+            return { id: defRow.id, text: defRow.text, days };
+          });
+        }
+
+        // Legacy flat-item migration for Quran
+        rawList.forEach((item) => {
+          if (!item || typeof item !== 'object' || typeof item.text !== 'string') return;
+          const txt = item.text.trim();
+          if (!txt) return;
+          const lower = txt.toLowerCase();
+          let targetIdx = 0; // Reading
+          if (lower.includes('memori')) targetIdx = 1;
+          else if (lower.includes('revis') || lower.includes('review')) targetIdx = 2;
+          if (item.done === true || !defaults[targetIdx].days.mon.note) {
+            defaults[targetIdx].days.mon = {
+              done: Boolean(item.done),
+              note: txt.slice(0, 120)
+            };
+          }
+        });
+        return defaults;
+      }
+
+      function normalizeTrackerState(raw) {
+        if (!raw || typeof raw !== 'object' || !Array.isArray(raw.weeks) || raw.weeks.length === 0) {
+          return createDefaultTrackerState();
+        }
+        const validCatKeys = new Set(TRACKER_CATEGORIES.map((c) => c.key));
+        const weeks = raw.weeks.map((week, idx) => {
+          const w = week && typeof week === 'object' ? week : {};
+          const sec = w.sections && typeof w.sections === 'object' ? w.sections : {};
+          return {
+            id: typeof w.id === 'string' && w.id.trim() ? w.id : 't_week_' + (idx + 1),
+            name: typeof w.name === 'string' && w.name.trim() ? w.name.trim() : `Week ${idx + 1}`,
+            sections: {
+              habits: normalizeTrackerRows(sec.habits),
+              prayer: normalizePrayerRows(sec.prayer),
+              sunnah: normalizeTrackerRows(sec.sunnah),
+              quran: normalizeQuranRows(sec.quran),
+              workout: normalizeTrackerRows(sec.workout)
+            }
+          };
+        });
+
+        const activeWeekId = weeks.some((w) => w.id === raw.activeWeekId)
+          ? raw.activeWeekId
+          : weeks[0].id;
+        const expandedKey = raw.expandedKey === null || validCatKeys.has(raw.expandedKey)
+          ? raw.expandedKey
+          : 'habits';
+
+        return { activeWeekId, expandedKey, weeks };
+      }
+
+      function loadTrackerState() {
+        try {
+          const raw = localStorage.getItem(TRACKER_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const normalized = normalizeTrackerState(parsed);
+            if (JSON.stringify(parsed) !== JSON.stringify(normalized)) {
+              saveState(TRACKER_STORAGE_KEY, normalized);
+            }
+            return normalized;
+          }
+        } catch (err) {
+          console.warn('Could not load state for ' + TRACKER_STORAGE_KEY, err);
+        }
+        return createDefaultTrackerState();
+      }
+
+      const plannerState = loadState(PLANNER_STORAGE_KEY, createDefaultPlannerState);
+      const trackerState = loadTrackerState();
+
+      function getActiveWeek(stateObj) {
+        let week = stateObj.weeks.find((w) => w.id === stateObj.activeWeekId);
+        if (!week) {
+          week = stateObj.weeks[0];
+          stateObj.activeWeekId = week.id;
+        }
+        return week;
+      }
+
+      /* =====================================================================
+         Shared Accordion Renderer (Used for both Planner & Tracker)
+      ===================================================================== */
+      function renderAccordion(config) {
+        const {
+          stateObj,
+          storageKey,
+          containerEl,
+          weekLabelEl,
+          itemsMeta,
+          shades,
+          placeholderText
+        } = config;
+
+        const activeWeek = getActiveWeek(stateObj);
+        weekLabelEl.textContent = activeWeek.name.toUpperCase();
+        containerEl.innerHTML = '';
+
+        itemsMeta.forEach((meta, index) => {
+          if (!Array.isArray(activeWeek.sections[meta.key])) {
+            activeWeek.sections[meta.key] = [];
+          }
+          const tasks = activeWeek.sections[meta.key];
+          const isExpanded = stateObj.expandedKey === meta.key;
+          const totalCount = tasks.length;
+          const doneCount = tasks.filter((t) => t.done).length;
+
+          const section = document.createElement('section');
+          section.className = `acc-section${isExpanded ? ' expanded' : ''}`;
+          section.style.backgroundColor = shades[index % shades.length];
+          section.dataset.key = meta.key;
+
+          // Header Button (tap to expand/collapse, no + button)
+          const headerBtn = document.createElement('button');
+          headerBtn.type = 'button';
+          headerBtn.className = 'acc-header';
+          headerBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+
+          const titleEl = document.createElement('h2');
+          titleEl.className = 'acc-title';
+          titleEl.textContent = meta.label;
+
+          const subtitleEl = document.createElement('span');
+          subtitleEl.className = 'acc-subtitle';
+          subtitleEl.textContent = meta.subtitle;
+
+          headerBtn.appendChild(titleEl);
+          headerBtn.appendChild(subtitleEl);
+          headerBtn.addEventListener('click', () => {
+            stateObj.expandedKey = stateObj.expandedKey === meta.key ? null : meta.key;
+            saveState(storageKey, stateObj);
+            renderAccordion(config);
+          });
+
+          // Collapsible Content
+          const collapse = document.createElement('div');
+          collapse.className = 'acc-collapse';
+          const collapseInner = document.createElement('div');
+          collapseInner.className = 'acc-collapse-inner';
+          const body = document.createElement('div');
+          body.className = 'acc-body';
+
+          // Bullet-only task list
+          const listEl = document.createElement('div');
+          listEl.className = 'flex flex-col';
+
+          tasks.forEach((task) => {
+            const item = document.createElement('div');
+            item.className = `task-item${task.done ? ' completed' : ''}`;
+
+            // Bullet dot toggles completion ONLY
+            const bulletBtn = document.createElement('button');
+            bulletBtn.type = 'button';
+            bulletBtn.className = `task-bullet-btn${task.done ? ' checked' : ''}`;
+            bulletBtn.setAttribute('aria-label', task.done ? 'Mark incomplete' : 'Mark complete');
+            bulletBtn.innerHTML = '<span class="task-bullet-dot"></span>';
+            bulletBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              task.done = !task.done;
+              saveState(storageKey, stateObj);
+              renderAccordion(config);
+            });
+            item.appendChild(bulletBtn);
+
+            // Text edits inline like a normal note
+            const textSpan = document.createElement('span');
+            textSpan.className = 'task-text';
+            textSpan.textContent = task.text;
+            textSpan.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const editInput = document.createElement('input');
+              editInput.type = 'text';
+              editInput.className = 'task-edit-input';
+              editInput.value = task.text;
+
+              let finished = false;
+              const commitEdit = () => {
+                if (finished) return;
+                finished = true;
+                const val = editInput.value.trim();
+                if (val) {
+                  task.text = val;
+                  saveState(storageKey, stateObj);
+                }
+                renderAccordion(config);
+              };
+
+              editInput.addEventListener('blur', commitEdit);
+              editInput.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') {
+                  editInput.blur();
+                } else if (ev.key === 'Escape') {
+                  finished = true;
+                  renderAccordion(config);
+                }
+              });
+
+              item.replaceChild(editInput, textSpan);
+              editInput.focus();
+              editInput.select();
+            });
+            item.appendChild(textSpan);
+
+            // Subtle delete button
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'task-delete-btn';
+            delBtn.setAttribute('aria-label', 'Delete item');
+            delBtn.innerHTML = `
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            `;
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              activeWeek.sections[meta.key] = tasks.filter((t) => t.id !== task.id);
+              saveState(storageKey, stateObj);
+              renderAccordion(config);
+            });
+            item.appendChild(delBtn);
+
+            listEl.appendChild(item);
+          });
+
+          body.appendChild(listEl);
+
+          // Inline quick-add input
+          const quickInput = document.createElement('input');
+          quickInput.type = 'text';
+          quickInput.className = 'quick-add-input';
+          quickInput.placeholder = placeholderText;
+          quickInput.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') {
+              const text = quickInput.value.trim();
+              if (!text) return;
+              activeWeek.sections[meta.key].push({
+                id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                text,
+                done: false
+              });
+              saveState(storageKey, stateObj);
+              renderAccordion(config);
+              const nextInput = containerEl.querySelector(`.acc-section[data-key="${meta.key}"] .quick-add-input`);
+              if (nextInput) nextInput.focus();
+            }
+          });
+          body.appendChild(quickInput);
+
+          // Live Score X|Y counter at the end of each section
+          const scoreEl = document.createElement('div');
+          scoreEl.className = 'section-score';
+          scoreEl.textContent = `Score ${doneCount}|${totalCount}`;
+          body.appendChild(scoreEl);
+
+          collapseInner.appendChild(body);
+          collapse.appendChild(collapseInner);
+
+          section.appendChild(headerBtn);
+          section.appendChild(collapse);
+          containerEl.appendChild(section);
+        });
+      }
+
+      /* =====================================================================
+         Configs for Planner & Dedicated Tracker Renderer
+      ===================================================================== */
+      const plannerConfig = {
+        stateObj: plannerState,
+        storageKey: PLANNER_STORAGE_KEY,
+        containerEl: document.getElementById('planner-stack'),
+        weekLabelEl: document.getElementById('planner-week-label'),
+        itemsMeta: PLANNER_DAYS,
+        shades: PLANNER_SHADES,
+        placeholderText: 'Add a new task...'
+      };
+
+      const trackerContainerEl = document.getElementById('tracker-stack');
+      const trackerWeekLabelEl = document.getElementById('tracker-week-label');
+
+      function createCheckIconSvg() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '13');
+        svg.setAttribute('height', '13');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '3');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        polyline.setAttribute('points', '20 6 9 17 4 12');
+        svg.appendChild(polyline);
+        return svg;
+      }
+
+      function createDeleteIconSvg() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '13');
+        svg.setAttribute('height', '13');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        const l1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        l1.setAttribute('x1', '18'); l1.setAttribute('y1', '6'); l1.setAttribute('x2', '6'); l1.setAttribute('y2', '18');
+        const l2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        l2.setAttribute('x1', '6'); l2.setAttribute('y1', '6'); l2.setAttribute('x2', '18'); l2.setAttribute('y2', '18');
+        svg.appendChild(l1);
+        svg.appendChild(l2);
+        return svg;
+      }
+
+      function renderTrackerAccordion() {
+        const activeWeek = getActiveWeek(trackerState);
+        trackerWeekLabelEl.textContent = activeWeek.name.toUpperCase();
+        trackerContainerEl.innerHTML = '';
+
+        TRACKER_CATEGORIES.forEach((meta, index) => {
+          const isQuran = meta.key === 'quran';
+          const isEditable = TRACKER_EDITABLE_CATEGORIES.includes(meta.key);
+
+          if (!Array.isArray(activeWeek.sections[meta.key])) {
+            activeWeek.sections[meta.key] = meta.key === 'prayer'
+              ? createDefaultPrayerRows()
+              : isQuran
+                ? createDefaultQuranRows()
+                : [];
+          }
+
+          const rows = activeWeek.sections[meta.key];
+          const isExpanded = trackerState.expandedKey === meta.key;
+
+          let doneCount = 0;
+          const totalCount = rows.length * TRACKER_DAYS.length;
+          rows.forEach((row) => {
+            TRACKER_DAYS.forEach((d) => {
+              const val = row.days ? row.days[d.key] : null;
+              if (isQuran ? (val && val.done) : Boolean(val)) {
+                doneCount += 1;
+              }
+            });
+          });
+
+          const section = document.createElement('section');
+          section.className = `acc-section${isExpanded ? ' expanded' : ''}`;
+          section.style.backgroundColor = TRACKER_SHADES[index % TRACKER_SHADES.length];
+          section.dataset.key = meta.key;
+
+          const headerBtn = document.createElement('button');
+          headerBtn.type = 'button';
+          headerBtn.className = 'acc-header';
+          headerBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+
+          const titleEl = document.createElement('h2');
+          titleEl.className = 'acc-title';
+          titleEl.textContent = meta.label;
+
+          const subtitleEl = document.createElement('span');
+          subtitleEl.className = 'acc-subtitle';
+          subtitleEl.textContent = meta.subtitle;
+
+          headerBtn.appendChild(titleEl);
+          headerBtn.appendChild(subtitleEl);
+          headerBtn.addEventListener('click', () => {
+            trackerState.expandedKey = trackerState.expandedKey === meta.key ? null : meta.key;
+            saveState(TRACKER_STORAGE_KEY, trackerState);
+            renderTrackerAccordion();
+          });
+
+          const collapse = document.createElement('div');
+          collapse.className = 'acc-collapse';
+          const collapseInner = document.createElement('div');
+          collapseInner.className = 'acc-collapse-inner';
+          const body = document.createElement('div');
+          body.className = 'acc-body';
+
+          // Weekly Grid (Monday - Sunday)
+          const grid = document.createElement('div');
+          grid.className = 'tracker-grid';
+
+          const gridHeader = document.createElement('div');
+          gridHeader.className = 'tracker-grid-row tracker-grid-header';
+          const emptyCorner = document.createElement('span');
+          gridHeader.appendChild(emptyCorner);
+          TRACKER_DAYS.forEach((d) => {
+            const dayHead = document.createElement('span');
+            dayHead.className = 'tracker-day-head';
+            dayHead.textContent = d.short;
+            dayHead.title = d.label;
+            gridHeader.appendChild(dayHead);
+          });
+          grid.appendChild(gridHeader);
+
+          rows.forEach((row) => {
+            const gridRow = document.createElement('div');
+            gridRow.className = 'tracker-grid-row';
+
+            const labelWrap = document.createElement('div');
+            labelWrap.className = 'tracker-row-label-wrap';
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = `tracker-row-label${isEditable ? ' editable' : ''}`;
+            labelSpan.textContent = row.text;
+
+            if (isEditable) {
+              labelSpan.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const editInput = document.createElement('input');
+                editInput.type = 'text';
+                editInput.className = 'tracker-row-edit-input';
+                editInput.value = row.text;
+
+                let finished = false;
+                const commitEdit = () => {
+                  if (finished) return;
+                  finished = true;
+                  const val = editInput.value.trim();
+                  if (val) {
+                    row.text = val;
+                    saveState(TRACKER_STORAGE_KEY, trackerState);
+                  }
+                  renderTrackerAccordion();
+                };
+
+                editInput.addEventListener('blur', commitEdit);
+                editInput.addEventListener('keydown', (ev) => {
+                  if (ev.key === 'Enter') {
+                    editInput.blur();
+                  } else if (ev.key === 'Escape') {
+                    finished = true;
+                    renderTrackerAccordion();
+                  }
+                });
+
+                labelWrap.replaceChild(editInput, labelSpan);
+                editInput.focus();
+                editInput.select();
+              });
+            }
+            labelWrap.appendChild(labelSpan);
+
+            if (isEditable) {
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'tracker-row-delete-btn';
+              delBtn.setAttribute('aria-label', `Delete ${row.text}`);
+              delBtn.appendChild(createDeleteIconSvg());
+              delBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeWeek.sections[meta.key] = rows.filter((r) => r.id !== row.id);
+                saveState(TRACKER_STORAGE_KEY, trackerState);
+                renderTrackerAccordion();
+              });
+              labelWrap.appendChild(delBtn);
+            }
+
+            gridRow.appendChild(labelWrap);
+
+            TRACKER_DAYS.forEach((d) => {
+              const cellBtn = document.createElement('button');
+              cellBtn.type = 'button';
+
+              if (isQuran) {
+                const cell = (row.days && row.days[d.key]) || { done: false, note: '' };
+                const hasNote = typeof cell.note === 'string' && cell.note.trim().length > 0;
+                cellBtn.className = `tracker-cell-btn${cell.done ? ' checked' : ''}${hasNote ? ' has-note' : ''}`;
+                cellBtn.setAttribute('aria-pressed', cell.done ? 'true' : 'false');
+                cellBtn.setAttribute('aria-label', `${row.text} ${d.label}${hasNote ? ': ' + cell.note : ''}`);
+                if (cell.done) cellBtn.appendChild(createCheckIconSvg());
+                if (hasNote) {
+                  const dot = document.createElement('span');
+                  dot.className = 'tracker-cell-note-dot';
+                  cellBtn.appendChild(dot);
+                }
+                cellBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  openQuranProgressModal(row, d);
+                });
+              } else {
+                const isDone = Boolean(row.days && row.days[d.key]);
+                cellBtn.className = `tracker-cell-btn${isDone ? ' checked' : ''}`;
+                cellBtn.setAttribute('aria-pressed', isDone ? 'true' : 'false');
+                cellBtn.setAttribute('aria-label', `${row.text} ${d.label}`);
+                if (isDone) cellBtn.appendChild(createCheckIconSvg());
+                cellBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  if (!row.days) row.days = createEmptyDays(false);
+                  row.days[d.key] = !isDone;
+                  saveState(TRACKER_STORAGE_KEY, trackerState);
+                  renderTrackerAccordion();
+                });
+              }
+
+              gridRow.appendChild(cellBtn);
+            });
+
+            grid.appendChild(gridRow);
+          });
+
+          body.appendChild(grid);
+
+          if (isEditable) {
+            const quickInput = document.createElement('input');
+            quickInput.type = 'text';
+            quickInput.className = 'quick-add-input tracker-quick-add';
+            quickInput.placeholder = meta.key === 'habits'
+              ? 'Add a new habit...'
+              : meta.key === 'sunnah'
+                ? 'Add a new Sunnah practice...'
+                : 'Add a new exercise...';
+            quickInput.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter') {
+                const text = quickInput.value.trim();
+                if (!text) return;
+                activeWeek.sections[meta.key].push({
+                  id: 'ti_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                  text,
+                  days: createEmptyDays(false)
+                });
+                saveState(TRACKER_STORAGE_KEY, trackerState);
+                renderTrackerAccordion();
+                const nextInput = trackerContainerEl.querySelector(`.acc-section[data-key="${meta.key}"] .tracker-quick-add`);
+                if (nextInput) nextInput.focus();
+              }
+            });
+            body.appendChild(quickInput);
+          }
+
+          if (isQuran) {
+            const notesWrap = document.createElement('div');
+            notesWrap.className = 'tracker-quran-notes';
+            let noteCount = 0;
+
+            TRACKER_DAYS.forEach((d) => {
+              rows.forEach((row) => {
+                const cell = row.days && row.days[d.key];
+                const noteText = cell && typeof cell.note === 'string' ? cell.note.trim() : '';
+                if (!noteText) return;
+                noteCount += 1;
+
+                const noteBtn = document.createElement('button');
+                noteBtn.type = 'button';
+                noteBtn.className = 'tracker-quran-note-item';
+
+                const metaSpan = document.createElement('span');
+                metaSpan.className = 'tracker-quran-note-meta';
+                metaSpan.textContent = `${d.label.slice(0, 3)} · ${row.text}`;
+
+                const textSpan = document.createElement('span');
+                textSpan.textContent = noteText;
+
+                noteBtn.appendChild(metaSpan);
+                noteBtn.appendChild(textSpan);
+                noteBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  openQuranProgressModal(row, d);
+                });
+                notesWrap.appendChild(noteBtn);
+              });
+            });
+
+            if (noteCount === 0) {
+              const hint = document.createElement('div');
+              hint.className = 'tracker-quran-hint';
+              hint.textContent = 'Tap any day to log pages, surah, or revision notes.';
+              notesWrap.appendChild(hint);
+            }
+
+            body.appendChild(notesWrap);
+          }
+
+          const scoreEl = document.createElement('div');
+          scoreEl.className = 'section-score';
+          scoreEl.textContent = `Score ${doneCount}|${totalCount}`;
+          body.appendChild(scoreEl);
+
+          collapseInner.appendChild(body);
+          collapse.appendChild(collapseInner);
+
+          section.appendChild(headerBtn);
+          section.appendChild(collapse);
+          trackerContainerEl.appendChild(section);
+        });
+      }
+
+      /* =====================================================================
+         Navigation & Views (Starts on Today)
+      ===================================================================== */
+      const placeholderView = document.getElementById('placeholder-view');
+      const placeholderTitle = document.getElementById('placeholder-title');
+      const placeholderSubtitle = document.getElementById('placeholder-subtitle');
+      const plannerView = document.getElementById('planner-view');
+      const trackerView = document.getElementById('tracker-view');
+      const bottomNavWrapper = document.getElementById('bottom-nav-wrapper');
+      const navIndicator = document.getElementById('nav-indicator');
+      const navItems = Array.from(document.querySelectorAll('.nav-item'));
+
+      function switchTab(tabKey) {
+        closeAllDropdowns();
+
+        navItems.forEach((btn) => {
+          const isMatch = btn.dataset.tab === tabKey;
+          btn.classList.toggle('active', isMatch);
+          if (isMatch) {
+            const idx = Number(btn.dataset.index || 0);
+            navIndicator.style.transform = `translateX(${idx * 100}%)`;
+          }
+        });
+
+        placeholderView.classList.remove('active-view');
+        plannerView.classList.remove('active-view');
+        trackerView.classList.remove('active-view');
+
+        if (tabKey === 'planner') {
+          plannerView.classList.add('active-view');
+          bottomNavWrapper.classList.add('nav-hidden');
+          renderAccordion(plannerConfig);
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        } else if (tabKey === 'tracker') {
+          trackerView.classList.add('active-view');
+          bottomNavWrapper.classList.add('nav-hidden');
+          renderTrackerAccordion();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        } else {
+          const info = PLACEHOLDER_INFO[tabKey] || PLACEHOLDER_INFO.today;
+          placeholderTitle.textContent = info.title;
+          placeholderSubtitle.textContent = info.subtitle;
+          placeholderView.classList.add('active-view');
+          bottomNavWrapper.classList.remove('nav-hidden');
+        }
+      }
+
+      navItems.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btn-planner-back').addEventListener('click', () => switchTab('today'));
+      document.getElementById('btn-tracker-back').addEventListener('click', () => switchTab('today'));
+
+      /* =====================================================================
+         Dropdown Menus & Modals
+      ===================================================================== */
+      const plannerDropdown = document.getElementById('planner-dropdown');
+      const trackerDropdown = document.getElementById('tracker-dropdown');
+      const btnPlannerMenu = document.getElementById('btn-planner-menu');
+      const btnTrackerMenu = document.getElementById('btn-tracker-menu');
+
+      function closeAllDropdowns() {
+        plannerDropdown.classList.remove('open');
+        trackerDropdown.classList.remove('open');
+        btnPlannerMenu.setAttribute('aria-expanded', 'false');
+        btnTrackerMenu.setAttribute('aria-expanded', 'false');
+      }
+
+      btnPlannerMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = plannerDropdown.classList.contains('open');
+        closeAllDropdowns();
+        if (!isOpen) {
+          plannerDropdown.classList.add('open');
+          btnPlannerMenu.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      btnTrackerMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = trackerDropdown.classList.contains('open');
+        closeAllDropdowns();
+        if (!isOpen) {
+          trackerDropdown.classList.add('open');
+          btnTrackerMenu.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      document.addEventListener('click', () => closeAllDropdowns());
+
+      function openModal(modalEl) {
+        closeAllDropdowns();
+        modalEl.classList.add('open');
+      }
+
+      function closeModal(modalEl) {
+        modalEl.classList.remove('open');
+      }
+
+      document.querySelectorAll('.modal-close').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.close;
+          const el = document.getElementById(id);
+          if (el) closeModal(el);
+        });
+      });
+
+      document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) closeModal(backdrop);
+        });
+      });
+
+      /* =====================================================================
+         Planner Modals (Plan & Filter Week)
+      ===================================================================== */
+      const plannerPlanModal = document.getElementById('planner-plan-modal');
+      const plannerDaySelect = document.getElementById('planner-day-select');
+      const plannerTaskInput = document.getElementById('planner-task-input');
+      const plannerFilterModal = document.getElementById('planner-filter-modal');
+      const plannerWeekList = document.getElementById('planner-week-list');
+
+      document.getElementById('planner-menu-plan').addEventListener('click', () => {
+        plannerDaySelect.innerHTML = '';
+        PLANNER_DAYS.forEach((d) => {
+          const opt = document.createElement('option');
+          opt.value = d.key;
+          opt.textContent = d.label;
+          if (d.key === plannerState.expandedKey) opt.selected = true;
+          plannerDaySelect.appendChild(opt);
+        });
+        plannerTaskInput.value = '';
+        openModal(plannerPlanModal);
+        setTimeout(() => plannerTaskInput.focus(), 120);
+      });
+
+      document.getElementById('planner-plan-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = plannerTaskInput.value.trim();
+        const key = plannerDaySelect.value;
+        if (!text) return;
+        const week = getActiveWeek(plannerState);
+        if (!Array.isArray(week.sections[key])) week.sections[key] = [];
+        week.sections[key].push({ id: 'pt_' + Date.now(), text, done: false });
+        plannerState.expandedKey = key;
+        saveState(PLANNER_STORAGE_KEY, plannerState);
+        renderAccordion(plannerConfig);
+        closeModal(plannerPlanModal);
+      });
+
+      function renderWeekList(stateObj, storageKey, listEl, modalEl, config, defaultExpandKey) {
+        listEl.innerHTML = '';
+        stateObj.weeks.forEach((week) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = week.id === stateObj.activeWeekId;
+          btn.className = `week-option-btn${isActive ? ' active' : ''}`;
+          btn.innerHTML = `<span>${week.name}</span>${isActive ? '<span class="text-xs opacity-80">Active</span>' : ''}`;
+          btn.addEventListener('click', () => {
+            stateObj.activeWeekId = week.id;
+            stateObj.expandedKey = defaultExpandKey;
+            saveState(storageKey, stateObj);
+            renderAccordion(config);
+            closeModal(modalEl);
+          });
+          listEl.appendChild(btn);
+        });
+      }
+
+      document.getElementById('planner-menu-filter').addEventListener('click', () => {
+        renderWeekList(plannerState, PLANNER_STORAGE_KEY, plannerWeekList, plannerFilterModal, plannerConfig, 'monday');
+        openModal(plannerFilterModal);
+      });
+
+      document.getElementById('btn-planner-add-week').addEventListener('click', () => {
+        const nextNum = plannerState.weeks.length + 1;
+        const newWeek = {
+          id: 'p_week_' + Date.now(),
+          name: `Week ${nextNum}`,
+          sections: { monday: [], tuesday: [], wednesday: [], thursday: [], friday: [], saturday: [], sunday: [] }
+        };
+        plannerState.weeks.push(newWeek);
+        plannerState.activeWeekId = newWeek.id;
+        plannerState.expandedKey = 'monday';
+        saveState(PLANNER_STORAGE_KEY, plannerState);
+        renderAccordion(plannerConfig);
+        closeModal(plannerFilterModal);
+      });
+
+      /* =====================================================================
+         Tracker Modals (Add Item, Filter Week & Quran Progress)
+      ===================================================================== */
+      const trackerAddModal = document.getElementById('tracker-add-modal');
+      const trackerCategorySelect = document.getElementById('tracker-category-select');
+      const trackerItemInput = document.getElementById('tracker-item-input');
+      const trackerFilterModal = document.getElementById('tracker-filter-modal');
+      const trackerWeekList = document.getElementById('tracker-week-list');
+      const trackerQuranModal = document.getElementById('tracker-quran-modal');
+      const trackerQuranModalTitle = document.getElementById('tracker-quran-modal-title');
+      const trackerQuranDoneInput = document.getElementById('tracker-quran-done');
+      const trackerQuranNoteInput = document.getElementById('tracker-quran-note');
+      let activeQuranEdit = null;
+
+      function openQuranProgressModal(row, dayMeta) {
+        activeQuranEdit = { rowId: row.id, dayKey: dayMeta.key };
+        const cell = (row.days && row.days[dayMeta.key]) || { done: false, note: '' };
+        trackerQuranModalTitle.textContent = `${row.text} · ${dayMeta.label}`;
+        trackerQuranDoneInput.checked = Boolean(cell.done);
+        trackerQuranNoteInput.value = typeof cell.note === 'string' ? cell.note : '';
+        openModal(trackerQuranModal);
+        setTimeout(() => trackerQuranNoteInput.focus(), 120);
+      }
+
+      trackerQuranNoteInput.addEventListener('input', () => {
+        if (trackerQuranNoteInput.value.trim().length > 0) {
+          trackerQuranDoneInput.checked = true;
+        }
+      });
+
+      document.getElementById('tracker-quran-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!activeQuranEdit) return;
+        const week = getActiveWeek(trackerState);
+        const quranRows = week.sections.quran || [];
+        const targetRow = quranRows.find((r) => r.id === activeQuranEdit.rowId);
+        if (targetRow) {
+          if (!targetRow.days) targetRow.days = createEmptyQuranDays();
+          targetRow.days[activeQuranEdit.dayKey] = {
+            done: Boolean(trackerQuranDoneInput.checked),
+            note: trackerQuranNoteInput.value.trim().slice(0, 120)
+          };
+          saveState(TRACKER_STORAGE_KEY, trackerState);
+          renderTrackerAccordion();
+        }
+        closeModal(trackerQuranModal);
+      });
+
+      document.getElementById('btn-tracker-quran-clear').addEventListener('click', () => {
+        if (!activeQuranEdit) return;
+        const week = getActiveWeek(trackerState);
+        const quranRows = week.sections.quran || [];
+        const targetRow = quranRows.find((r) => r.id === activeQuranEdit.rowId);
+        if (targetRow) {
+          if (!targetRow.days) targetRow.days = createEmptyQuranDays();
+          targetRow.days[activeQuranEdit.dayKey] = { done: false, note: '' };
+          saveState(TRACKER_STORAGE_KEY, trackerState);
+          renderTrackerAccordion();
+        }
+        closeModal(trackerQuranModal);
+      });
+
+      document.getElementById('tracker-menu-add').addEventListener('click', () => {
+        trackerCategorySelect.innerHTML = '';
+        TRACKER_CATEGORIES.filter((c) => TRACKER_EDITABLE_CATEGORIES.includes(c.key)).forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c.key;
+          opt.textContent = c.label;
+          if (c.key === trackerState.expandedKey) opt.selected = true;
+          trackerCategorySelect.appendChild(opt);
+        });
+        trackerItemInput.value = '';
+        openModal(trackerAddModal);
+        setTimeout(() => trackerItemInput.focus(), 120);
+      });
+
+      document.getElementById('tracker-add-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = trackerItemInput.value.trim();
+        const key = trackerCategorySelect.value;
+        if (!text || !TRACKER_EDITABLE_CATEGORIES.includes(key)) return;
+        const week = getActiveWeek(trackerState);
+        if (!Array.isArray(week.sections[key])) week.sections[key] = [];
+        week.sections[key].push({
+          id: 'ti_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          text,
+          days: createEmptyDays(false)
+        });
+        trackerState.expandedKey = key;
+        saveState(TRACKER_STORAGE_KEY, trackerState);
+        renderTrackerAccordion();
+        closeModal(trackerAddModal);
+      });
+
+      function renderTrackerWeekList() {
+        trackerWeekList.innerHTML = '';
+        trackerState.weeks.forEach((week) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = week.id === trackerState.activeWeekId;
+          btn.className = `week-option-btn${isActive ? ' active' : ''}`;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = week.name;
+          btn.appendChild(nameSpan);
+
+          if (isActive) {
+            const activeSpan = document.createElement('span');
+            activeSpan.className = 'text-xs opacity-80';
+            activeSpan.textContent = 'Active';
+            btn.appendChild(activeSpan);
+          }
+
+          btn.addEventListener('click', () => {
+            trackerState.activeWeekId = week.id;
+            saveState(TRACKER_STORAGE_KEY, trackerState);
+            renderTrackerAccordion();
+            closeModal(trackerFilterModal);
+          });
+          trackerWeekList.appendChild(btn);
+        });
+      }
+
+      document.getElementById('tracker-menu-filter').addEventListener('click', () => {
+        renderTrackerWeekList();
+        openModal(trackerFilterModal);
+      });
+
+      document.getElementById('btn-tracker-add-week').addEventListener('click', () => {
+        const currentWeek = getActiveWeek(trackerState);
+        const cloneEmptyRows = (rows) => (Array.isArray(rows) ? rows : []).map((r, idx) => ({
+          id: 'ti_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          text: r.text,
+          days: createEmptyDays(false)
+        }));
+
+        const nextNum = trackerState.weeks.length + 1;
+        const newWeek = {
+          id: 't_week_' + Date.now(),
+          name: `Week ${nextNum}`,
+          sections: {
+            habits: cloneEmptyRows(currentWeek.sections.habits),
+            prayer: createDefaultPrayerRows(),
+            sunnah: cloneEmptyRows(currentWeek.sections.sunnah),
+            quran: createDefaultQuranRows(),
+            workout: cloneEmptyRows(currentWeek.sections.workout)
+          }
+        };
+        trackerState.weeks.push(newWeek);
+        trackerState.activeWeekId = newWeek.id;
+        trackerState.expandedKey = 'habits';
+        saveState(TRACKER_STORAGE_KEY, trackerState);
+        renderTrackerAccordion();
+        closeModal(trackerFilterModal);
+      });
+
+      /* =====================================================================
+         Initial Render
+      ===================================================================== */
+      renderAccordion(plannerConfig);
+      renderTrackerAccordion();
+      switchTab('today');
+    })();
+  </script>
+</body>
+</html>
