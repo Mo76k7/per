@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Personal App</title>
+  <style>
+    /* =====================================================================
+       Base Reset & Design Tokens
+    ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-app: #f7f7f6;
+      --surface-white: #ffffff;
+      --text-primary: #1c1c1e;
+      --text-secondary: #6e6e73;
+      --text-muted: #98989d;
+      --accent-orange: #e85d3f;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --nav-pill: #efefef;
+      --nav-border: rgba(0, 0, 0, 0.06);
+      --nav-shadow: 0 12px 32px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================================
+       App Views
+    ===================================================================== */
+    .app-view {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    .app-view.active-view {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Placeholder Views (Today, Study, Tracker, Journal) */
+    .placeholder-view {
+      background-color: var(--bg-app);
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px calc(116px + env(safe-area-inset-bottom)) 24px;
+      text-align: center;
+    }
+
+    .placeholder-card {
+      max-width: 340px;
+      width: 100%;
+    }
+
+    .placeholder-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      background: #eaeae8;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .placeholder-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .placeholder-subtitle {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    /* =====================================================================
+       Planner View (Full-screen Stacked Monochromatic Accordion)
+    ===================================================================== */
+    .planner-view {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      background-color: #a0a09d;
+    }
+
+    .planner-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 16px 12px 16px;
+      background-color: #e8e8e6;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .topbar-btn {
+      width: 38px;
+      height: 38px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: #2c2c2e;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .topbar-btn:hover,
+    .topbar-btn:active {
+      background-color: rgba(0, 0, 0, 0.07);
+    }
+
+    .active-week-pill {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #2c2c2e;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    /* Three-dots Dropdown */
+    .menu-anchor {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 170px;
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.07);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      z-index: 60;
+    }
+
+    .dropdown-menu.open {
+      display: flex;
+    }
+
+    .dropdown-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #1c1c1e;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background-color 0.15s ease;
+    }
+
+    .dropdown-item:hover,
+    .dropdown-item:active {
+      background-color: #f3f3f4;
+    }
+
+    /* Monochromatic Stacked Days */
+    .planner-stack {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      flex: 1;
+      background-color: #a0a09d;
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+    }
+
+    .day-section {
+      width: 100%;
+      transition: background-color 0.2s ease;
+      border-top: 1px solid rgba(0, 0, 0, 0.04);
+    }
+
+    .day-section:first-child {
+      border-top: none;
+    }
+
+    .day-header {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 24px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .day-section.expanded .day-header {
+      padding-bottom: 6px;
+    }
+
+    .day-title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #2c2c2e;
+      line-height: 1.05;
+    }
+
+    .day-score-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(44, 44, 46, 0.65);
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    /* Smooth Accordion Collapse */
+    .day-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .day-section.expanded .day-collapse {
+      grid-template-rows: 1fr;
+    }
+
+    .day-collapse-inner {
+      overflow: hidden;
+    }
+
+    .day-body {
+      padding: 0 24px 24px 24px;
+    }
+
+    .day-subtitle {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(44, 44, 46, 0.6);
+      margin-bottom: 18px;
+    }
+
+    /* Bullet-only Task List */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 6px 0;
+      position: relative;
+    }
+
+    /* Separate Click Target: Bullet Dot toggles done */
+    .task-bullet-btn {
+      width: 22px;
+      height: 22px;
+      margin-top: 1px;
+      flex-shrink: 0;
+      border: none;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 999px;
+      transition: transform 0.12s ease;
+    }
+
+    .task-bullet-btn:active {
+      transform: scale(0.85);
+    }
+
+    .task-bullet-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      border: 1.75px solid rgba(44, 44, 46, 0.55);
+      background-color: transparent;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .task-bullet-btn.checked .task-bullet-dot {
+      background-color: var(--accent-orange);
+      border-color: var(--accent-orange);
+      transform: scale(1.08);
+    }
+
+    /* Separate Click Target: Task Text edits inline */
+    .task-text {
+      flex: 1;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #2c2c2e;
+      word-break: break-word;
+      cursor: text;
+      padding: 1px 4px;
+      border-radius: 6px;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .task-text:hover {
+      background-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      opacity: 0.48;
+      color: #3a3a3c;
+    }
+
+    .task-edit-input {
+      flex: 1;
+      width: 100%;
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #1c1c1e;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      border-radius: 6px;
+      padding: 1px 6px;
+      outline: none;
+    }
+
+    .task-delete-btn {
+      width: 24px;
+      height: 24px;
+      margin-top: 0;
+      flex-shrink: 0;
+      border: none;
+      background: transparent;
+      color: rgba(44, 44, 46, 0.38);
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .task-item:hover .task-delete-btn,
+    .task-delete-btn:focus {
+      opacity: 1;
+      color: #1c1c1e;
+      background-color: rgba(0, 0, 0, 0.06);
+    }
+
+    /* Inline Quick-Add Input */
+    .quick-add-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .quick-add-dot {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .quick-add-dot::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      border: 1.5px dashed rgba(44, 44, 46, 0.35);
+    }
+
+    .quick-add-input {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 15px;
+      color: #2c2c2e;
+      padding: 6px 4px;
+      outline: none;
+    }
+
+    .quick-add-input::placeholder {
+      color: rgba(44, 44, 46, 0.42);
+    }
+
+    .day-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .day-score-footer {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: rgba(44, 44, 46, 0.7);
+    }
+
+    /* =====================================================================
+       Floating Pill Bottom Navigation Bar
+    ===================================================================== */
+    .bottom-nav-wrapper {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      padding: 0 12px;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    /* Completely hidden when Planner is active */
+    .bottom-nav-wrapper.nav-hidden {
+      display: none;
+    }
+
+    .bottom-nav {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      max-width: 420px;
+      padding: 6px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--nav-border);
+      border-radius: 999px;
+      box-shadow: var(--nav-shadow);
+      pointer-events: auto;
+    }
+
+    .nav-indicator {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      width: calc((100% - 12px) / 5);
+      border-radius: 999px;
+      background-color: var(--nav-pill);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+
+    .nav-item {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #6e6e73;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 4px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      transition: color 0.2s ease;
+    }
+
+    .nav-item svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .nav-item.active {
+      color: #111111;
+      font-weight: 600;
+    }
+
+    /* =====================================================================
+       Modals (Plan Quick-Add & Filter Week)
+    ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.18);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.22s ease;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1c1c1e;
+    }
+
+    .modal-close {
+      border: none;
+      background: transparent;
+      color: #6e6e73;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      background: #f2f2f4;
+      color: #1c1c1e;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6e6e73;
+      margin-bottom: 6px;
+    }
+
+    .field-input,
+    .field-select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid #e2e2e5;
+      background: #f8f8f9;
+      font-family: inherit;
+      font-size: 14px;
+      color: #1c1c1e;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .field-input:focus,
+    .field-select:focus {
+      border-color: #2c2c2e;
+      background: #ffffff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      background: #2c2c2e;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: #111111;
+    }
+
+    .week-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+
+    .week-option-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #e6e6e8;
+      background: #f7f7f8;
+      color: #1c1c1e;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .week-option-btn:hover {
+      background: #ededef;
+    }
+
+    .week-option-btn.active {
+      background: #2c2c2e;
+      border-color: #2c2c2e;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <!-- =====================================================================
+       Placeholder View (Today, Study, Tracker, Journal)
+  ===================================================================== -->
+  <main id="placeholder-view" class="app-view placeholder-view active-view" aria-live="polite">
+    <div class="placeholder-card">
+      <span class="placeholder-badge">Personal App</span>
+      <h1 id="placeholder-title" class="placeholder-title">Today</h1>
+      <p id="placeholder-subtitle" class="placeholder-subtitle">
+        Your daily focus and priorities will appear here. Tap Planner in the navigation bar below to open your weekly planner.
+      </p>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       Full-Screen Planner View (Bottom Nav Hidden)
+  ===================================================================== -->
+  <main id="planner-view" class="app-view planner-view" aria-label="Weekly Planner">
+    <header class="planner-topbar">
+      <!-- Top Left: Back Button to Today -->
+      <button type="button" id="btn-back-today" class="topbar-btn" aria-label="Back to Today">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5"></path>
+          <path d="M12 19l-7-7 7-7"></path>
+        </svg>
+      </button>
+
+      <!-- Active Week Indicator -->
+      <span id="active-week-label" class="active-week-pill">WEEK 1</span>
+
+      <!-- Top Right: Three-dots Menu -->
+      <div class="menu-anchor">
+        <button type="button" id="btn-planner-menu" class="topbar-btn" aria-label="Planner options" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="5" r="1.8"></circle>
+            <circle cx="12" cy="12" r="1.8"></circle>
+            <circle cx="12" cy="19" r="1.8"></circle>
+          </svg>
+        </button>
+
+        <div id="planner-dropdown" class="dropdown-menu" role="menu">
+          <button type="button" id="menu-open-plan" class="dropdown-item" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Plan
+          </button>
+          <button type="button" id="menu-open-filter" class="dropdown-item" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            Filter week
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="planner-stack" class="planner-stack"></div>
+  </main>
+
+  <!-- =====================================================================
+       Floating Pill Bottom Navigation Bar
+  ===================================================================== -->
+  <div id="bottom-nav-wrapper" class="bottom-nav-wrapper">
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <div id="nav-indicator" class="nav-indicator" aria-hidden="true"></div>
+
+      <button type="button" class="nav-item active" data-tab="today" data-index="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8"></circle>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"></circle>
+        </svg>
+        <span>Today</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="study" data-index="1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span>Study</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="planner" data-index="2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="15" y2="12"></line>
+          <line x1="4" y1="18" x2="10" y2="18"></line>
+        </svg>
+        <span>Planner</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="tracker" data-index="3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="6" y1="18" x2="6" y2="12"></line>
+          <line x1="12" y1="18" x2="12" y2="6"></line>
+          <line x1="18" y1="18" x2="18" y2="10"></line>
+        </svg>
+        <span>Tracker</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="journal" data-index="4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+        <span>Journal</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =====================================================================
+       Modal 1: Plan (Quick-Add Task)
+  ===================================================================== -->
+  <div id="plan-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="plan-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="plan-modal-title" class="modal-title">Plan a task</h2>
+        <button type="button" class="modal-close" data-close="plan-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="plan-form">
+        <label for="plan-day-select" class="field-label">Day</label>
+        <select id="plan-day-select" class="field-select"></select>
+
+        <label for="plan-task-input" class="field-label">Task</label>
+        <input id="plan-task-input" type="text" class="field-input" placeholder="e.g., Review chapter 4 notes" required />
+
+        <button type="submit" class="btn-primary">Add to day</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Modal 2: Filter Week (Week 1, Week 2... Selector)
+  ===================================================================== -->
+  <div id="filter-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="filter-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="filter-modal-title" class="modal-title">Filter week</h2>
+        <button type="button" class="modal-close" data-close="filter-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div id="week-list" class="week-list"></div>
+
+      <button type="button" id="btn-add-week" class="btn-primary">+ Add new week</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         Constants & Seed Data
+      ===================================================================== */
+      const STORAGE_KEY = 'personal_app_planner_v3';
+      const DAYS = [
+        { key: 'monday', label: 'MONDAY', shade: '#E8E8E6' },
+        { key: 'tuesday', label: 'TUESDAY', shade: '#DCDCD9' },
+        { key: 'wednesday', label: 'WEDNESDAY', shade: '#D0D0CD' },
+        { key: 'thursday', label: 'THURSDAY', shade: '#C4C4C1' },
+        { key: 'friday', label: 'FRIDAY', shade: '#B8B8B5' },
+        { key: 'saturday', label: 'SATURDAY', shade: '#ACACA9' },
+        { key: 'sunday', label: 'SUNDAY', shade: '#A0A09D' }
+      ];
+
+      const PLACEHOLDER_INFO = {
+        today: {
+          title: 'Today',
+          subtitle: 'Your daily focus and priorities will appear here. Tap Planner in the navigation bar below to open your weekly planner.'
+        },
+        study: {
+          title: 'Study',
+          subtitle: 'Your study sessions, notes, and reading goals will live here.'
+        },
+        tracker: {
+          title: 'Tracker',
+          subtitle: 'Track your daily habits, streaks, and progress over time.'
+        },
+        journal: {
+          title: 'Journal',
+          subtitle: 'Capture daily reflections, wins, and thoughts in a calm space.'
+        }
+      };
+
+      function createEmptyDays() {
+        const obj = {};
+        DAYS.forEach((d) => {
+          obj[d.key] = [];
+        });
+        return obj;
+      }
+
+      function createInitialState() {
+        const days = createEmptyDays();
+        days.monday = [
+          { id: 't_1', text: '5km morning run', done: true },
+          { id: 't_2', text: 'Read 10 pages', done: true },
+          { id: 't_3', text: 'Review weekly priorities', done: false },
+          { id: 't_4', text: 'Get groceries', done: false },
+          { id: 't_5', text: 'Deep work block (90m)', done: false },
+          { id: 't_6', text: 'Plan tomorrow evening', done: false }
+        ];
+        return {
+          activeWeekId: 'week_1',
+          expandedDay: 'monday',
+          weeks: [
+            {
+              id: 'week_1',
+              name: 'Week 1',
+              days
+            }
+          ]
+        };
+      }
+
+      /* =====================================================================
+         LocalStorage Persistence
+      ===================================================================== */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.weeks) && parsed.weeks.length > 0) {
+              return parsed;
+            }
+          }
+        } catch (err) {
+          console.warn('Could not load state from localStorage:', err);
+        }
+        return createInitialState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Could not save state to localStorage:', err);
+        }
+      }
+
+      let state = loadState();
+
+      function getActiveWeek() {
+        let week = state.weeks.find((w) => w.id === state.activeWeekId);
+        if (!week) {
+          week = state.weeks[0];
+          state.activeWeekId = week.id;
+        }
+        return week;
+      }
+
+      /* =====================================================================
+         DOM References
+      ===================================================================== */
+      const placeholderView = document.getElementById('placeholder-view');
+      const placeholderTitle = document.getElementById('placeholder-title');
+      const placeholderSubtitle = document.getElementById('placeholder-subtitle');
+      const plannerView = document.getElementById('planner-view');
+      const plannerStack = document.getElementById('planner-stack');
+      const activeWeekLabel = document.getElementById('active-week-label');
+
+      const bottomNavWrapper = document.getElementById('bottom-nav-wrapper');
+      const navIndicator = document.getElementById('nav-indicator');
+      const navItems = Array.from(document.querySelectorAll('.nav-item'));
+
+      const btnBackToday = document.getElementById('btn-back-today');
+      const btnPlannerMenu = document.getElementById('btn-planner-menu');
+      const plannerDropdown = document.getElementById('planner-dropdown');
+      const menuOpenPlan = document.getElementById('menu-open-plan');
+      const menuOpenFilter = document.getElementById('menu-open-filter');
+
+      const planModal = document.getElementById('plan-modal');
+      const planForm = document.getElementById('plan-form');
+      const planDaySelect = document.getElementById('plan-day-select');
+      const planTaskInput = document.getElementById('plan-task-input');
+
+      const filterModal = document.getElementById('filter-modal');
+      const weekList = document.getElementById('week-list');
+      const btnAddWeek = document.getElementById('btn-add-week');
+
+      /* =====================================================================
+         Navigation Logic (Bottom Nav hidden in Planner)
+      ===================================================================== */
+      function switchTab(tabKey) {
+        closeDropdown();
+
+        navItems.forEach((btn) => {
+          const isMatch = btn.dataset.tab === tabKey;
+          btn.classList.toggle('active', isMatch);
+          if (isMatch) {
+            const idx = Number(btn.dataset.index || 0);
+            navIndicator.style.transform = `translateX(${idx * 100}%)`;
+          }
+        });
+
+        if (tabKey === 'planner') {
+          placeholderView.classList.remove('active-view');
+          plannerView.classList.add('active-view');
+          bottomNavWrapper.classList.add('nav-hidden');
+          renderPlanner();
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        } else {
+          plannerView.classList.remove('active-view');
+          const info = PLACEHOLDER_INFO[tabKey] || PLACEHOLDER_INFO.today;
+          placeholderTitle.textContent = info.title;
+          placeholderSubtitle.textContent = info.subtitle;
+          placeholderView.classList.add('active-view');
+          bottomNavWrapper.classList.remove('nav-hidden');
+        }
+      }
+
+      navItems.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      btnBackToday.addEventListener('click', () => switchTab('today'));
+
+      /* =====================================================================
+         Render Stacked Monochromatic Accordion Planner
+      ===================================================================== */
+      function renderPlanner() {
+        const week = getActiveWeek();
+        activeWeekLabel.textContent = week.name.toUpperCase();
+        plannerStack.innerHTML = '';
+
+        DAYS.forEach((day) => {
+          if (!Array.isArray(week.days[day.key])) {
+            week.days[day.key] = [];
+          }
+          const tasks = week.days[day.key];
+          const doneCount = tasks.filter((t) => t.done).length;
+          const totalCount = tasks.length;
+          const scoreText = `Score ${doneCount}|${totalCount}`;
+          const isExpanded = state.expandedDay === day.key;
+
+          const section = document.createElement('section');
+          section.className = `day-section${isExpanded ? ' expanded' : ''}`;
+          section.style.backgroundColor = day.shade;
+          section.dataset.day = day.key;
+
+          // Day Header (Clicking expanded day collapses it)
+          const headerBtn = document.createElement('button');
+          headerBtn.type = 'button';
+          headerBtn.className = 'day-header';
+          headerBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+
+          const titleEl = document.createElement('h2');
+          titleEl.className = 'day-title';
+          titleEl.textContent = day.label;
+
+          const headerScore = document.createElement('span');
+          headerScore.className = 'day-score-badge';
+          headerScore.textContent = isExpanded ? '' : scoreText;
+
+          headerBtn.appendChild(titleEl);
+          headerBtn.appendChild(headerScore);
+
+          headerBtn.addEventListener('click', () => {
+            state.expandedDay = state.expandedDay === day.key ? null : day.key;
+            saveState();
+            updateExpandedStates();
+          });
+
+          // Collapsible Content
+          const collapse = document.createElement('div');
+          collapse.className = 'day-collapse';
+
+          const inner = document.createElement('div');
+          inner.className = 'day-collapse-inner';
+
+          const body = document.createElement('div');
+          body.className = 'day-body';
+
+          const subtitle = document.createElement('div');
+          subtitle.className = 'day-subtitle';
+          subtitle.textContent = `${week.name} — Bullet list`;
+          body.appendChild(subtitle);
+
+          // Bullet-only Task List
+          const taskList = document.createElement('div');
+          taskList.className = 'task-list';
+
+          tasks.forEach((task) => {
+            const item = document.createElement('div');
+            item.className = `task-item${task.done ? ' completed' : ''}`;
+
+            // Bullet Dot (ONLY target that toggles completion)
+            const bulletBtn = document.createElement('button');
+            bulletBtn.type = 'button';
+            bulletBtn.className = `task-bullet-btn${task.done ? ' checked' : ''}`;
+            bulletBtn.setAttribute('aria-label', task.done ? 'Mark incomplete' : 'Mark complete');
+            bulletBtn.innerHTML = '<span class="task-bullet-dot"></span>';
+            bulletBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              task.done = !task.done;
+              saveState();
+              renderPlanner();
+            });
+            item.appendChild(bulletBtn);
+
+            // Task Text (ONLY edits inline like a normal note)
+            const textSpan = document.createElement('span');
+            textSpan.className = 'task-text';
+            textSpan.textContent = task.text;
+            textSpan.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const input = document.createElement('input');
+              input.type = 'text';
+              input.className = 'task-edit-input';
+              input.value = task.text;
+
+              let doneEditing = false;
+              const commit = () => {
+                if (doneEditing) return;
+                doneEditing = true;
+                const val = input.value.trim();
+                if (val) {
+                  task.text = val;
+                  saveState();
+                }
+                renderPlanner();
+              };
+
+              input.addEventListener('blur', commit);
+              input.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') {
+                  input.blur();
+                } else if (ev.key === 'Escape') {
+                  doneEditing = true;
+                  renderPlanner();
+                }
+              });
+
+              item.replaceChild(input, textSpan);
+              input.focus();
+              input.select();
+            });
+            item.appendChild(textSpan);
+
+            // Subtle Delete Button
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'task-delete-btn';
+            delBtn.setAttribute('aria-label', 'Delete task');
+            delBtn.innerHTML = `
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            `;
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              week.days[day.key] = week.days[day.key].filter((t) => t.id !== task.id);
+              saveState();
+              renderPlanner();
+            });
+            item.appendChild(delBtn);
+
+            taskList.appendChild(item);
+          });
+
+          body.appendChild(taskList);
+
+          // Inline Quick-Add Input (no + button needed)
+          const quickRow = document.createElement('div');
+          quickRow.className = 'quick-add-row';
+
+          const quickDot = document.createElement('span');
+          quickDot.className = 'quick-add-dot';
+
+          const quickInput = document.createElement('input');
+          quickInput.type = 'text';
+          quickInput.className = 'quick-add-input';
+          quickInput.placeholder = 'Add a new task...';
+          quickInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              const text = quickInput.value.trim();
+              if (!text) return;
+              week.days[day.key].push({
+                id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                text,
+                done: false
+              });
+              saveState();
+              renderPlanner();
+            }
+          });
+
+          quickRow.appendChild(quickDot);
+          quickRow.appendChild(quickInput);
+          body.appendChild(quickRow);
+
+          // Score Counter Footer
+          const footer = document.createElement('div');
+          footer.className = 'day-footer';
+          const scoreFooter = document.createElement('span');
+          scoreFooter.className = 'day-score-footer';
+          scoreFooter.textContent = scoreText;
+          footer.appendChild(scoreFooter);
+          body.appendChild(footer);
+
+          inner.appendChild(body);
+          collapse.appendChild(inner);
+
+          section.appendChild(headerBtn);
+          section.appendChild(collapse);
+          plannerStack.appendChild(section);
+        });
+      }
+
+      function updateExpandedStates() {
+        const week = getActiveWeek();
+        const sections = plannerStack.querySelectorAll('.day-section');
+        sections.forEach((sec) => {
+          const dayKey = sec.dataset.day;
+          const isExp = dayKey === state.expandedDay;
+          sec.classList.toggle('expanded', isExp);
+          const header = sec.querySelector('.day-header');
+          if (header) header.setAttribute('aria-expanded', isExp ? 'true' : 'false');
+          const badge = sec.querySelector('.day-score-badge');
+          if (badge) {
+            const tasks = week.days[dayKey] || [];
+            const done = tasks.filter((t) => t.done).length;
+            badge.textContent = isExp ? '' : `Score ${done}|${tasks.length}`;
+          }
+        });
+      }
+
+      /* =====================================================================
+         Dropdown & Modal Controls
+      ===================================================================== */
+      function closeDropdown() {
+        plannerDropdown.classList.remove('open');
+        btnPlannerMenu.setAttribute('aria-expanded', 'false');
+      }
+
+      btnPlannerMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = plannerDropdown.classList.toggle('open');
+        btnPlannerMenu.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+
+      document.addEventListener('click', () => closeDropdown());
+      plannerDropdown.addEventListener('click', (e) => e.stopPropagation());
+
+      function openModal(el) {
+        closeDropdown();
+        el.classList.add('open');
+      }
+
+      function closeModal(el) {
+        el.classList.remove('open');
+      }
+
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.close);
+          if (target) closeModal(target);
+        });
+      });
+
+      [planModal, filterModal].forEach((modal) => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal(modal);
+        });
+      });
+
+      // Open "Plan" modal
+      menuOpenPlan.addEventListener('click', () => {
+        planDaySelect.innerHTML = '';
+        DAYS.forEach((d) => {
+          const opt = document.createElement('option');
+          opt.value = d.key;
+          opt.textContent = d.label;
+          if (d.key === state.expandedDay) opt.selected = true;
+          planDaySelect.appendChild(opt);
+        });
+        planTaskInput.value = '';
+        openModal(planModal);
+        setTimeout(() => planTaskInput.focus(), 100);
+      });
+
+      planForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = planTaskInput.value.trim();
+        const dayKey = planDaySelect.value;
+        if (!text || !dayKey) return;
+        const week = getActiveWeek();
+        if (!Array.isArray(week.days[dayKey])) week.days[dayKey] = [];
+        week.days[dayKey].push({
+          id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          text,
+          done: false
+        });
+        state.expandedDay = dayKey;
+        saveState();
+        renderPlanner();
+        closeModal(planModal);
+      });
+
+      // Open "Filter week" modal
+      function renderWeekList() {
+        weekList.innerHTML = '';
+        state.weeks.forEach((w) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `week-option-btn${w.id === state.activeWeekId ? ' active' : ''}`;
+          btn.innerHTML = `
+            <span>${w.name}</span>
+            ${w.id === state.activeWeekId ? '<span style="font-size:12px;opacity:0.8;">Active</span>' : ''}
+          `;
+          btn.addEventListener('click', () => {
+            state.activeWeekId = w.id;
+            state.expandedDay = 'monday';
+            saveState();
+            renderPlanner();
+            closeModal(filterModal);
+          });
+          weekList.appendChild(btn);
+        });
+      }
+
+      menuOpenFilter.addEventListener('click', () => {
+        renderWeekList();
+        openModal(filterModal);
+      });
+
+      btnAddWeek.addEventListener('click', () => {
+        const nextNum = state.weeks.length + 1;
+        const newWeek = {
+          id: 'week_' + Date.now(),
+          name: `Week ${nextNum}`,
+          days: createEmptyDays()
+        };
+        state.weeks.push(newWeek);
+        state.activeWeekId = newWeek.id;
+        state.expandedDay = 'monday';
+        saveState();
+        renderPlanner();
+        closeModal(filterModal);
+      });
+
+      /* =====================================================================
+         Initial Render
+      ===================================================================== */
+      switchTab('today');
+    })();
+  </script>
+</body>
+</html>
