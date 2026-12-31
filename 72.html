@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>StOS — Habits, Deen, Study &amp; Health</title>
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  --bg:#F4F7FC;
+  --panel:#FFFFFF;
+  --line:#E4EBF4;
+  --line-2:#EDF2F8;
+  --navy:#152A46;
+  --navy-2:#1E3A5F;
+  --ink:#1F2A37;
+  --muted:#6E7E93;
+  --muted-2:#93A1B3;
+  --blue:#2F6FEB;
+  --green:#3E9B6E;
+  --purple:#7B5CD6;
+  --amber:#D99B2B;
+  --coral:#E1685A;
+  --teal:#16A085;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(21,42,70,.05), 0 2px 6px rgba(21,42,70,.04);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:13px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+}
+h1,h2,h3{margin:0;font-weight:700;}
+ul,ol{margin:0;padding:0;list-style:none;}
+input,select,textarea,button{font:inherit;color:inherit;}
+button{cursor:pointer;}
+:focus-visible{outline:2px solid #2F6FEB;outline-offset:2px;border-radius:4px;}
+
+/* ============================================================
+   TOP BAR
+   ============================================================ */
+.topbar{
+  position:relative;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;background:#fff;border-bottom:1px solid var(--line);
+  color:var(--navy);padding:13px 18px;
+}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0;}
+.menu-btn{
+  width:36px;height:36px;flex:none;border-radius:9px;
+  background:#F2F7FD;border:1px solid var(--line);
+  color:var(--navy);display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+}
+.menu-btn:hover{background:#E6EFFA;}
+.menu-btn svg{width:19px;height:19px;}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;}
+.brand-ico{
+  width:36px;height:36px;flex:none;border-radius:10px;
+  background:#EEF4FD;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);
+}
+.brand-ico svg{width:20px;height:20px;color:var(--navy);}
+.brand h1{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:20px;letter-spacing:.2px;line-height:1.1;color:var(--navy);
+}
+.brand-txt p{margin:2px 0 0;font-size:11px;color:var(--muted);letter-spacing:.2px;}
+.brand-txt p i{font-style:normal;color:var(--blue);margin:0 3px;}
+
+/* ============================================================
+   SIDEBAR DRAWER
+   ============================================================ */
+.sidebar-backdrop{
+  position:fixed;inset:0;background:rgba(16,30,50,.45);
+  z-index:120;backdrop-filter:blur(2px);
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.sidebar-backdrop.open{opacity:1;pointer-events:auto;}
+.sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:270px;max-width:82vw;
+  background:#fff;z-index:130;
+  box-shadow:8px 0 32px rgba(16,30,50,.18);
+  transform:translateX(-100%);transition:transform .22s ease;
+  display:flex;flex-direction:column;
+}
+.sidebar.open{transform:translateX(0);}
+.sidebar-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:15px 16px;background:#152A46;color:#fff;
+}
+.sidebar-head h2{font-family:Georgia,"Times New Roman",serif;font-size:17px;letter-spacing:.2px;}
+.sidebar-close{
+  border:none;background:rgba(255,255,255,.12);color:#fff;
+  width:28px;height:28px;border-radius:7px;font-size:18px;
+  display:flex;align-items:center;justify-content:center;line-height:1;
+}
+.sidebar-close:hover{background:rgba(255,255,255,.22);}
+.sidebar-nav{padding:12px 10px;display:flex;flex-direction:column;gap:4px;flex:1;}
+.sidebar-label{
+  font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+  color:var(--muted-2);padding:6px 10px 4px;
+}
+.side-btn{
+  display:flex;align-items:center;gap:10px;width:100%;
+  border:none;background:transparent;color:var(--ink);
+  padding:10px 12px;border-radius:8px;font-size:13px;font-weight:600;
+  text-align:left;transition:background .12s,color .12s;
+}
+.side-btn svg{width:18px;height:18px;color:var(--muted);flex:none;}
+.side-btn:hover{background:#F2F7FD;color:var(--navy);}
+.side-btn.active{background:#EEF4FD;color:var(--navy);}
+.side-btn.active svg{color:var(--blue);}
+.sidebar-foot{padding:12px 16px;border-top:1px solid var(--line-2);font-size:10.5px;color:var(--muted-2);}
+
+/* ============================================================
+   CONTENT SHELL
+   ============================================================ */
+.content{
+  max-width:1080px;margin:0 auto;width:100%;
+  padding:16px 16px calc(92px + env(safe-area-inset-bottom));
+}
+.view{display:flex;flex-direction:column;gap:13px;}
+.view[hidden]{display:none;}
+
+/* ============================================================
+   PANEL / CARD
+   ============================================================ */
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);
+  overflow:hidden;min-width:0;
+}
+.panel-head{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+  padding:10px 12px;border-bottom:1px solid var(--line-2);min-height:42px;
+}
+.panel-head h2{font-size:13px;color:var(--navy);letter-spacing:.1px;white-space:nowrap;}
+.panel-head .ico{width:15px;height:15px;color:var(--navy);flex:none;}
+.panel-body{padding:10px 12px 12px;}
+.head-right{
+  margin-left:auto;display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+  font-size:10.5px;color:var(--muted);
+}
+.ico{width:16px;height:16px;display:block;}
+
+/* ============================================================
+   BUTTONS & CONTROLS
+   ============================================================ */
+.btn{
+  font-size:10.5px;border:1px solid var(--line);
+  background:#fff;color:var(--navy);border-radius:6px;
+  padding:4px 8px;display:inline-flex;align-items:center;gap:4px;
+  transition:background .12s,border-color .12s;
+  line-height:1.3;white-space:nowrap;
+}
+.btn:hover{background:#F2F7FD;border-color:#CFDDEE;}
+.btn svg{width:12px;height:12px;}
+.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy);}
+.btn.primary:hover{background:#1E3A5F;}
+.btn.danger{color:#A8473A;border-color:#F3D9D4;background:#FFF9F8;}
+.btn.danger:hover{background:#FCEDEA;border-color:#EBB9B1;}
+.icon-btn{
+  border:none;background:transparent;color:var(--muted-2);
+  width:22px;height:22px;border-radius:5px;display:inline-flex;
+  align-items:center;justify-content:center;font-size:14px;line-height:1;
+  flex:none;padding:0;
+}
+.icon-btn:hover{background:#FCEDEA;color:var(--coral);}
+.icon-btn svg{width:13px;height:13px;}
+.icon-btn.nav:hover{background:#EEF4FD;color:var(--blue);}
+
+input[type=checkbox]{accent-color:var(--navy);width:14px;height:14px;cursor:pointer;margin:0;flex:none;}
+.bare{
+  border:1px solid transparent;background:transparent;
+  padding:2px 4px;border-radius:5px;width:100%;min-width:0;
+  font-size:11.5px;color:var(--ink);
+}
+.bare:hover{border-color:var(--line);background:#FBFDFF;}
+.bare:focus{outline:none;border-color:#9DBEEA;background:#fff;box-shadow:0 0 0 3px rgba(47,111,235,.12);}
+select.bare{appearance:none;cursor:pointer;padding-right:14px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E7E93' stroke-width='2' stroke-linecap='round'><path d='m6 9 6 6 6-6'/></svg>");
+  background-repeat:no-repeat;background-position:right 2px center;background-size:11px;
+}
+input[type=number].bare{-moz-appearance:textfield;}
+.inp{
+  border:1px solid var(--line);border-radius:7px;
+  padding:6px 8px;font-size:12px;background:#FCFDFF;color:var(--ink);
+}
+.inp:focus{outline:none;border-color:#9DBEEA;background:#fff;box-shadow:0 0 0 3px rgba(47,111,235,.1);}
+
+/* ============================================================
+   WEEK BAR
+   ============================================================ */
+.week-bar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:9px;}
+.week-bar .week-label{font-size:10.5px;color:var(--navy);font-weight:700;padding:0 3px;white-space:nowrap;}
+.week-bar .week-label .yr{color:var(--muted-2);font-weight:600;}
+.week-bar .spacer{flex:1;min-width:4px;}
+.week-bar .pct{font-size:10.5px;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   TRACKERS
+   ============================================================ */
+.habit-tbl{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed;}
+.habit-tbl th{font-size:9px;color:var(--muted-2);font-weight:600;text-align:center;padding:2px 0 4px;width:24px;line-height:1.15;}
+.habit-tbl th.hname{text-align:left;width:auto;padding-left:2px;}
+.habit-tbl th.hpct{width:28px;}
+.habit-tbl th .d{display:block;}
+.habit-tbl th .dn{display:block;font-size:8px;font-weight:700;color:var(--muted-2);}
+.habit-tbl th.is-today{color:var(--blue);background:#F2F7FF;}
+.habit-tbl th.is-today .dn{color:var(--blue);}
+.habit-tbl td{padding:2px 0;text-align:center;border-bottom:1px solid #F6F9FC;}
+.habit-tbl td.hname{padding:0;text-align:left;}
+.habit-tbl td.is-today-col{background:#F7FAFF;}
+.habit-tbl tr.total td{border-top:1px solid var(--line-2);border-bottom:none;font-size:9px;color:var(--muted);font-weight:600;padding-top:5px;}
+.habit-tbl tr.group td{background:#F7FAFE;color:var(--muted);font-size:8.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;text-align:left;padding:6px 4px 3px;border-bottom:1px solid var(--line-2);}
+.habit-name{font-size:10.5px;padding:1px 2px;}
+.habit-wrap{display:flex;align-items:center;gap:1px;}
+.habit-wrap .del-mini{opacity:0;border:none;background:transparent;color:var(--muted-2);font-size:13px;line-height:1;padding:0 2px;flex:none;}
+.habit-tbl tr:hover .del-mini{opacity:1;}
+.del-mini:focus-visible{opacity:1;}
+.empty-state{font-size:11px;color:var(--muted-2);text-align:center;padding:14px 6px;font-style:italic;}
+
+.quit-tbl{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed;}
+.quit-tbl th{font-size:9px;color:var(--muted-2);font-weight:600;text-align:center;padding:2px 0 4px;width:24px;line-height:1.15;}
+.quit-tbl th.hname{text-align:left;width:auto;padding-left:2px;}
+.quit-tbl th.hstreak{width:56px;}
+.quit-tbl td{padding:2px 0;text-align:center;border-bottom:1px solid #F6F9FC;}
+.quit-tbl td.hname{padding:0;text-align:left;}
+.quit-tbl td.hstreak{font-size:9px;color:var(--muted);font-weight:700;}
+.quit-tbl tr.total td{border-top:1px solid var(--line-2);border-bottom:none;font-size:9px;color:var(--muted);font-weight:600;padding-top:5px;}
+.quit-tbl tr.is-today-col{background:#F7FAFF;}
+
+/* ============================================================
+   SLEEP & WATER
+   ============================================================ */
+.sw-wrap{overflow-x:auto;}
+.sw-tbl{width:100%;border-collapse:collapse;font-size:11px;min-width:460px;}
+.sw-tbl th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.35px;color:var(--muted-2);font-weight:700;padding:5px 6px;border-bottom:1px solid var(--line-2);}
+.sw-tbl td{padding:4px 5px;border-bottom:1px solid #F4F7FB;vertical-align:middle;}
+.sw-tbl tr.is-today-row td{background:#F7FAFF;}
+.sw-tbl tr:last-child td{border-bottom:none;}
+.sw-time{border:1px solid var(--line);border-radius:6px;padding:3px 5px;font-size:11px;background:#FCFDFF;width:96px;}
+.sw-time:focus{outline:none;border-color:#9DBEEA;background:#fff;}
+.sw-dur{font-size:10.5px;font-weight:700;color:var(--navy);white-space:nowrap;}
+.sw-dur.muted{color:var(--muted-2);font-weight:500;}
+.water-cell{display:flex;align-items:center;gap:4px;}
+.water-amt{border:1px solid var(--line);border-radius:6px;padding:3px 6px;font-size:11px;background:#FCFDFF;width:68px;}
+.water-amt:focus{outline:none;border-color:#9DBEEA;background:#fff;}
+.water-unit{border:1px solid var(--line);border-radius:6px;padding:3px 4px;font-size:10.5px;background:#F7FAFE;color:var(--navy);font-weight:600;}
+.sw-summary{display:flex;gap:12px;flex-wrap:wrap;margin-top:9px;padding-top:9px;border-top:1px solid var(--line-2);font-size:11px;color:var(--muted);}
+.sw-pill{display:inline-flex;align-items:center;gap:5px;background:#F4F8FD;border:1px solid var(--line-2);padding:4px 9px;border-radius:7px;color:var(--navy);font-weight:600;}
+.sw-pill span{color:var(--muted);font-weight:500;}
+
+/* ============================================================
+   PLAIN TABLES (Study)
+   ============================================================ */
+.tbl{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;}
+.tbl th{text-align:left;font-weight:600;font-size:10px;letter-spacing:.3px;text-transform:uppercase;color:var(--muted-2);padding:4px 4px 6px;border-bottom:1px solid var(--line-2);}
+.tbl td{padding:2px 2px;border-bottom:1px solid var(--line-2);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl .num{text-align:right;}
+.study-tbl tr.is-today-row td{background:#F7FAFF;}
+.study-tbl tfoot td{border-top:1px solid var(--line-2);border-bottom:none;font-weight:700;color:var(--navy);font-size:10.5px;padding-top:6px;}
+
+.progress-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.bar{flex:1;height:6px;border-radius:99px;background:#EDF2F9;overflow:hidden;}
+.bar > span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3E9B6E,#4FB88A);transition:width .25s;}
+.bar.blue > span{background:linear-gradient(90deg,#2F6FEB,#5C93F2);}
+.bar.coral > span{background:linear-gradient(90deg,#E1685A,#EB887B);}
+.bar.amber > span{background:linear-gradient(90deg,#D99B2B,#EBB54E);}
+.progress-txt{font-size:10px;color:var(--muted);white-space:nowrap;}
+
+.target-line{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);margin-top:10px;padding-top:9px;border-top:1px solid var(--line-2);flex-wrap:wrap;}
+.target-line input{width:52px;border:1px solid var(--line);text-align:center;}
+
+/* ============================================================
+   HEALTH DASHBOARD
+   ============================================================ */
+.health-dash{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+}
+.hd-card{
+  background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  padding:9px 11px;box-shadow:var(--shadow);min-width:0;
+}
+.hd-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.35px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hd-val{font-size:16px;font-weight:700;color:var(--navy);margin-top:2px;letter-spacing:-.2px;line-height:1.15;}
+.hd-sub{font-size:9px;color:var(--muted-2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* ============================================================
+   BODYWEIGHT / MEALS
+   ============================================================ */
+.bw-form, .meal-form{
+  display:grid;gap:7px;margin-bottom:12px;padding-bottom:12px;
+  border-bottom:1px solid var(--line-2);align-items:end;
+}
+.bw-form{grid-template-columns:1fr 1fr 1.2fr auto;}
+.meal-form{grid-template-columns:1fr 1fr 1.4fr 1fr 1fr 1fr 1fr auto;}
+.bw-form .f label, .meal-form .f label{display:block;font-size:9.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px;}
+.bw-form .f input, .meal-form .f input, .meal-form .f select{width:100%;}
+
+.bw-tbl{width:100%;border-collapse:collapse;font-size:11px;}
+.bw-tbl th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted-2);font-weight:700;padding:5px 6px;border-bottom:1px solid var(--line-2);}
+.bw-tbl td{padding:5px 6px;border-bottom:1px solid #F4F7FB;vertical-align:middle;}
+.bw-tbl tr:last-child td{border-bottom:none;}
+.bw-tbl .bw-num{font-weight:700;color:var(--navy);white-space:nowrap;}
+
+.bw-chart{
+  display:flex;align-items:flex-end;gap:4px;height:90px;
+  padding:6px 0;border-bottom:1px solid var(--line-2);margin-bottom:8px;
+}
+.bw-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end;min-width:0;}
+.bw-bar-track{width:100%;max-width:22px;height:100%;background:#EDF2F9;border-radius:4px;display:flex;align-items:flex-end;overflow:hidden;}
+.bw-bar-fill{width:100%;background:linear-gradient(180deg,#2F6FEB,#5C93F2);border-radius:4px 4px 0 0;}
+.bw-bar-lbl{font-size:8px;color:var(--muted-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center;}
+
+.meal-group{margin-bottom:10px;}
+.meal-group-head{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:11px;font-weight:700;color:var(--navy);
+  background:#F7FAFE;padding:5px 9px;border-radius:6px;margin-bottom:5px;
+}
+.meal-row{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:6px 9px;border:1px solid var(--line-2);border-radius:7px;
+  background:#FCFDFE;margin-bottom:4px;font-size:11px;
+}
+.meal-row:hover{background:#F5F9FF;}
+.meal-time{font-size:10px;font-weight:700;color:var(--muted);background:#EEF3FA;padding:2px 6px;border-radius:4px;white-space:nowrap;flex:none;}
+.meal-body{flex:1;min-width:0;}
+.meal-title{font-weight:700;color:var(--ink);font-size:11.5px;}
+.meal-meta{font-size:9.5px;color:var(--muted);margin-top:2px;}
+.meal-notes{font-size:9.5px;color:var(--muted-2);font-style:italic;margin-top:2px;}
+
+/* ============================================================
+   SPACED REPETITION
+   ============================================================ */
+.sr-add-form{
+  display:grid;grid-template-columns:1.2fr 1.4fr .9fr auto auto;gap:7px;align-items:end;
+  margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line-2);
+}
+.sr-add-form .f label{display:block;font-size:9.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px;}
+.sr-add-form .f input,.sr-add-form .f select{width:100%;}
+.sr-list{display:flex;flex-direction:column;gap:5px;}
+.sr-row{
+  display:flex;align-items:center;gap:9px;
+  padding:7px 10px;border:1px solid var(--line-2);border-radius:8px;
+  background:#FCFDFE;
+}
+.sr-row:hover{background:#F5F9FF;}
+.sr-row.done{opacity:.55;}
+.sr-cb{width:16px;height:16px;flex:none;}
+.sr-name{flex:1;font-size:12px;font-weight:600;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sr-row.done .sr-name{text-decoration:line-through;color:var(--muted);}
+.sr-subj{font-size:9.5px;color:var(--muted);flex:none;}
+.sr-date{font-size:10px;font-weight:700;color:var(--navy);background:#EEF3FA;padding:2px 7px;border-radius:5px;white-space:nowrap;flex:none;}
+.sr-date.overdue{background:#FCEDEA;color:#A8473A;}
+.sr-status{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;padding:2px 6px;border-radius:4px;white-space:nowrap;flex:none;}
+.sr-status.planned{background:#FDF4E4;color:#96690F;}
+.sr-status.due{background:#E9F1FD;color:#2A5CA8;}
+.sr-status.overdue{background:#FCEDEA;color:#A8473A;}
+.sr-status.completed{background:#E7F5EE;color:#2C6E4F;}
+
+/* ============================================================
+   ANALYSIS & SETTINGS
+   ============================================================ */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.stat-box{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);}
+.stat-box .s-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);}
+.stat-box .s-val{font-size:22px;font-weight:700;color:var(--navy);margin:4px 0 2px;}
+.stat-box .s-sub{font-size:10.5px;color:var(--muted-2);}
+.chart-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:120px;padding-top:14px;}
+.cbar-col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;}
+.cbar-val{font-size:9.5px;font-weight:700;color:var(--navy);}
+.cbar-track{width:100%;max-width:34px;height:82px;background:#EDF2F9;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden;}
+.cbar-fill{width:100%;background:linear-gradient(180deg,#2F6FEB,#5C93F2);border-radius:6px 6px 0 0;transition:height .25s;}
+.cbar-fill.green{background:linear-gradient(180deg,#3E9B6E,#5AC290);}
+.cbar-lbl{font-size:10px;color:var(--muted);font-weight:600;}
+.cat-list{display:flex;flex-direction:column;gap:8px;}
+.cat-row{display:flex;flex-direction:column;gap:3px;}
+.cat-row-top{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--navy);}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-2);flex-wrap:wrap;}
+.setting-row:last-child{border-bottom:none;}
+.setting-info b{display:block;font-size:12.5px;color:var(--navy);}
+.setting-info span{font-size:11px;color:var(--muted);}
+
+/* ============================================================
+   STREAKS
+   ============================================================ */
+.streak-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.streak-filter .btn{padding:5px 12px;font-size:11px;}
+.streak-list{display:flex;flex-direction:column;gap:6px;}
+.streak-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line-2);border-radius:8px;background:#FCFDFE;}
+.streak-row:hover{background:#F5F9FF;}
+.streak-name{flex:1;font-size:12px;font-weight:600;color:var(--ink);}
+.streak-fire{font-size:14px;}
+.streak-count{font-size:13px;font-weight:700;color:var(--navy);white-space:nowrap;}
+.streak-badge{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;padding:2px 7px;border-radius:4px;white-space:nowrap;}
+.streak-badge.habit{background:#EEF4FD;color:#2F6FEB;}
+.streak-badge.quit{background:#FCEDEA;color:#A8473A;}
+.streak-badge.deen{background:#E7F5EE;color:#2C6E4F;}
+.streak-bar{flex:1;max-width:120px;height:5px;border-radius:99px;background:#EDF2F9;overflow:hidden;}
+.streak-bar > span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#D99B2B,#EBB54E);}
+.streak-meta{display:flex;flex-direction:column;align-items:flex-end;gap:1px;}
+.streak-best{font-size:9px;color:var(--muted-2);white-space:nowrap;}
+
+/* ============================================================
+   BOTTOM NAV (5 ITEMS)
+   ============================================================ */
+.bottomnav{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;
+  display:flex;gap:3px;background:#fff;
+  border-top:1px solid var(--line);
+  box-shadow:0 -3px 14px rgba(21,42,70,.07);
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;border:none;background:transparent;color:var(--muted);
+  font-size:10px;font-weight:600;letter-spacing:.15px;padding:6px 2px;border-radius:9px;
+  transition:background .14s,color .14s;
+}
+.nav-btn svg{width:18px;height:18px;color:var(--muted-2);transition:color .14s;}
+.nav-btn:hover{background:#F4F8FD;}
+.nav-btn.active{background:#EEF4FD;color:var(--navy);}
+.nav-btn.active svg{color:var(--blue);}
+
+/* ============================================================
+   QUICK ACTION FAB
+   ============================================================ */
+.fab{
+  position:fixed;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));
+  width:52px;height:52px;border-radius:50%;
+  background:var(--navy);color:#fff;border:none;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 24px rgba(21,42,70,.32);z-index:70;
+  transition:transform .15s,background .15s;
+}
+.fab:hover{background:#1E3A5F;transform:scale(1.04);}
+.fab svg{width:24px;height:24px;}
+.fab-menu{
+  position:fixed;right:16px;bottom:calc(134px + env(safe-area-inset-bottom));
+  z-index:70;display:flex;flex-direction:column;gap:6px;align-items:flex-end;
+  opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s,transform .18s;
+}
+.fab-menu.open{opacity:1;pointer-events:auto;transform:translateY(0);}
+.fab-item{
+  display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+  color:var(--navy);font-size:11.5px;font-weight:600;padding:8px 12px;border-radius:9px;
+  box-shadow:0 4px 14px rgba(21,42,70,.14);white-space:nowrap;
+}
+.fab-item:hover{background:#F2F7FD;}
+.fab-item svg{width:15px;height:15px;color:var(--blue);}
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(16,30,50,.48);
+  display:flex;align-items:center;justify-content:center;
+  padding:18px;z-index:140;backdrop-filter:blur(2px);
+}
+.modal-backdrop[hidden]{display:none;}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:400px;box-shadow:0 24px 60px rgba(16,30,50,.28);overflow:hidden;}
+.modal h3{font-size:14px;color:var(--navy);padding:13px 16px;border-bottom:1px solid var(--line-2);}
+.modal form, .modal-body{padding:14px 16px 6px;}
+.field{margin-bottom:10px;}
+.field label{display:block;font-size:10.5px;color:var(--muted);margin-bottom:4px;font-weight:600;letter-spacing:.2px;}
+.field input,.field select{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:12.5px;background:#FCFDFF;}
+.field input:focus,.field select:focus{outline:none;border-color:#9DBEEA;background:#fff;box-shadow:0 0 0 3px rgba(47,111,235,.1);}
+.field-row{display:flex;gap:8px;}
+.field-row .field{flex:1;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px 14px;border-top:1px solid var(--line-2);margin-top:6px;}
+.modal-actions .spacer{flex:1;}
+
+.day-pills{display:flex;gap:4px;flex-wrap:wrap;}
+.day-pill{flex:1;min-width:42px;text-align:center;border:1px solid var(--line);background:#F8FAFD;color:var(--muted);border-radius:7px;padding:6px 4px;font-size:11px;font-weight:700;transition:all .12s;}
+.day-pill.selected{background:var(--navy);border-color:var(--navy);color:#fff;}
+.day-quick{display:flex;gap:6px;margin-top:5px;}
+.day-quick button{border:none;background:transparent;color:var(--blue);font-size:10px;font-weight:600;padding:0;}
+.day-quick button:hover{text-decoration:underline;}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));
+  transform:translateX(-50%) translateY(8px);
+  background:var(--navy);color:#fff;font-size:12px;padding:8px 16px;border-radius:8px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:200;
+  box-shadow:0 10px 30px rgba(16,30,50,.3);
+  white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ============================================================
+   OVERVIEW
+   ============================================================ */
+.overview-date{font-size:12px;color:var(--muted);margin-bottom:4px;}
+.overview-greeting{font-size:16px;font-weight:700;color:var(--navy);margin-bottom:10px;}
+.overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.overview-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);}
+.overview-card h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:8px;}
+.overview-stat{font-size:20px;font-weight:700;color:var(--navy);}
+.overview-sub{font-size:10.5px;color:var(--muted-2);margin-top:2px;}
+.overview-row{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:4px 0;border-bottom:1px solid #F6F9FC;}
+.overview-row:last-child{border-bottom:none;}
+.overview-row .lbl{color:var(--muted);}
+.overview-row .val{font-weight:700;color:var(--navy);}
+.overview-progress{height:8px;border-radius:99px;background:#EDF2F9;overflow:hidden;margin-top:6px;}
+.overview-progress > span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3E9B6E,#4FB88A);}
+.overview-progress.blue > span{background:linear-gradient(90deg,#2F6FEB,#5C93F2);}
+.overview-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.overview-actions .btn{flex:1;min-width:120px;justify-content:center;padding:7px 10px;font-size:11px;}
+@media (max-width:600px){.overview-grid{grid-template-columns:1fr;}}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:860px){
+  .brand h1{font-size:17px;}
+}
+@media (max-width:768px){
+  .topbar{padding:11px 12px;}
+  .brand-txt p{font-size:10px;}
+  .brand-ico{width:32px;height:32px;}
+  .content{padding:12px 12px calc(88px + env(safe-area-inset-bottom));}
+  .habit-tbl th{width:24px;}
+  .habit-tbl input[type=checkbox]{width:16px;height:16px;}
+  .btn{padding:5px 9px;font-size:11px;}
+  .icon-btn{width:26px;height:26px;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .health-dash{grid-template-columns:repeat(2,1fr);}
+  .bw-form{grid-template-columns:1fr 1fr;}
+  .bw-form .f.full{grid-column:1 / -1;}
+  .meal-form{grid-template-columns:1fr 1fr;}
+  .meal-form .f.full{grid-column:1 / -1;}
+  .sr-add-form{grid-template-columns:1fr 1fr;}
+  .sr-add-form .f.full{grid-column:1 / -1;}
+}
+@media (max-width:420px){
+  .habit-tbl th{width:21px;}
+  .habit-tbl th.hpct{width:24px;}
+  .habit-name{font-size:10px;}
+  .nav-btn{font-size:9px;}
+  .nav-btn svg{width:17px;height:17px;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .health-dash{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= SIDEBAR ================= -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<aside class="sidebar" id="sidebar" aria-label="Sidebar navigation">
+  <div class="sidebar-head">
+    <h2>StOS Menu</h2>
+    <button class="sidebar-close" id="closeSidebar" aria-label="Close menu">&times;</button>
+  </div>
+  <div class="sidebar-nav">
+    <div class="sidebar-label">Tools</div>
+    <button class="side-btn" data-sideview="view-streaks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-1 4-5 6-5 10a5 5 0 0 0 10 0c0-4-4-6-5-10z"/><path d="M12 12v8"/></svg>
+      <span>Streaks</span>
+    </button>
+    <button class="side-btn" data-sideview="view-analysis">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+      <span>Analysis</span>
+    </button>
+    <button class="side-btn" data-sideview="view-settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </div>
+  <div class="sidebar-foot">All weeks are stored independently on this device.</div>
+</aside>
+
+<!-- ================= TOP BAR ================= -->
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="menu-btn" id="openSidebar" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="brand">
+      <span class="brand-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 9 12 4.5 2 9l10 4.5L22 9z"/>
+          <path d="M6 11.2v4.6c0 1.7 2.7 3.2 6 3.2s6-1.5 6-3.2v-4.6"/>
+        </svg>
+      </span>
+      <div class="brand-txt">
+        <h1>StOS</h1>
+        <p>Better habits <i>&rarr;</i> Better learning <i>&rarr;</i> A greater you</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="content">
+
+  <!-- =========================================================
+       VIEW 0 — OVERVIEW (default)
+       ========================================================= -->
+  <div class="view" id="view-overview">
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+        <h2>Overview</h2>
+        <div class="head-right" id="overviewDate"></div>
+      </div>
+      <div class="panel-body">
+        <div id="overviewGreeting" class="overview-greeting"></div>
+        <div class="overview-grid" id="overviewGrid">
+          <!-- filled by JS -->
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        <h2>Quick Actions</h2>
+      </div>
+      <div class="panel-body">
+        <div class="overview-actions" id="overviewActions"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       VIEW 1 — HABIT TRACKER
+       ========================================================= -->
+  <div class="view" id="view-habits" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3.5c3 3.2 4.5 5.6 4.5 8.2a4.5 4.5 0 0 1-9 0c0-1.4.5-2.6 1.4-3.6.2 1.3.9 2.1 1.9 2.1 1.2 0 1.7-1.2 1.2-3.3-.2-.9-.5-1.8-1-3.4z"/>
+        </svg>
+        <h2>Habit Tracker</h2>
+      </div>
+      <div class="panel-body">
+        <div class="week-bar">
+          <button class="icon-btn nav" data-weekprev="habit" aria-label="Previous week">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6-6 6 6 6"/></svg>
+          </button>
+          <span class="week-label" id="habitWeekLabel">—</span>
+          <button class="icon-btn nav" data-weeknext="habit" aria-label="Next week">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 6 6 6-6 6"/></svg>
+          </button>
+          <button class="btn" data-weektoday="habit">This week</button>
+          <span class="spacer"></span>
+          <span class="pct" id="habitWeekPct">—</span>
+        </div>
+        <table class="habit-tbl" id="habitTable">
+          <thead id="habitHead"></thead>
+          <tbody id="habitBody"></tbody>
+          <tfoot id="habitFoot"></tfoot>
+        </table>
+        <button class="btn" id="addHabit" style="margin-top:10px;">+ Add habit</button>
+      </div>
+    </section>
+
+    <section class="panel" id="quitPanel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 14.14 14.14"/>
+        </svg>
+        <h2>Habits to Quit</h2>
+        <div class="head-right">Streak-based · stay clean</div>
+      </div>
+      <div class="panel-body">
+        <div class="week-bar">
+          <button class="icon-btn nav" data-weekprev="quit" aria-label="Previous week">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6-6 6 6 6"/></svg>
+          </button>
+          <span class="week-label" id="quitWeekLabel">—</span>
+          <button class="icon-btn nav" data-weeknext="quit" aria-label="Next week">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 6 6 6-6 6"/></svg>
+          </button>
+          <button class="btn" data-weektoday="quit">This week</button>
+          <span class="spacer"></span>
+          <span class="pct" id="quitWeekPct">—</span>
+        </div>
+        <table class="quit-tbl" id="quitTable">
+          <thead id="quitHead"></thead>
+          <tbody id="quitBody"></tbody>
+          <tfoot id="quitFoot"></tfoot>
+        </table>
+        <button class="btn" id="addQuit" style="margin-top:10px;">+ Add habit to quit</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2 — DEEN
+       ========================================================= -->
+  <div class="view" id="view-deen" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>
+        </svg>
+        <h2>Deen Tracker</h2>
+      </div>
+      <div class="panel-body">
+        <div class="week-bar">
+          <button class="icon-btn nav" data-weekprev="deen" aria-label="Previous week">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6-6 6 6 6"/></svg>
+          </button>
+          <span class="week-label" id="deenWeekLabel">—</span>
+          <button class="icon-btn nav" data-weeknext="deen" aria-label="Next week">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 6 6 6-6 6"/></svg>
+          </button>
+          <button class="btn" data-weektoday="deen">This week</button>
+          <span class="spacer"></span>
+          <span class="pct" id="deenWeekPct">—</span>
+        </div>
+        <table class="habit-tbl" id="deenTable">
+          <thead id="deenHead"></thead>
+          <tbody id="deenBody"></tbody>
+          <tfoot id="deenFoot"></tfoot>
+        </table>
+        <button class="btn" id="addDeen" style="margin-top:10px;">+ Add item</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       VIEW 3 — STUDY (Spaced Repetition only)
+       ========================================================= -->
+  <div class="view" id="view-study" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H19"/>
+        </svg>
+        <h2>Study — Spaced Repetition</h2>
+        <div class="head-right" id="srDueHint">—</div>
+      </div>
+      <div class="panel-body">
+        <form class="sr-add-form" id="srAddForm">
+          <div class="f">
+            <label for="srSubject">Subject</label>
+            <select id="srSubject" class="inp"></select>
+          </div>
+          <div class="f">
+            <label for="srName">Topic / Material</label>
+            <input type="text" id="srName" class="inp" placeholder="M1: Propositional Logic" maxlength="80" required>
+          </div>
+          <div class="f">
+            <label for="srInitialDate">Initial Date (D0)</label>
+            <input type="date" id="srInitialDate" class="inp" required>
+          </div>
+          <button type="submit" class="btn primary" style="height:33px;padding:0 14px;">+ Add</button>
+        </form>
+
+        <div class="streak-filter" style="margin-bottom:10px;">
+          <button class="btn" data-srfilter="all">All</button>
+          <button class="btn" data-srfilter="today">Today</button>
+          <button class="btn" data-srfilter="week">This Week</button>
+          <button class="btn" data-srfilter="overdue">Overdue</button>
+        </div>
+
+        <div class="sr-list" id="srList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       VIEW 4 — HEALTH
+       ========================================================= -->
+  <div class="view" id="view-health" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <h2>Health Dashboard</h2>
+        <div class="head-right" id="healthTodayLabel">—</div>
+      </div>
+      <div class="panel-body">
+        <div class="health-dash" id="healthDash"></div>
+      </div>
+    </section>
+
+    <!-- Weight -->
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <h2>Bodyweight</h2>
+        <div class="head-right" id="bw7Avg">—</div>
+      </div>
+      <div class="panel-body">
+        <form class="bw-form" id="bwForm">
+          <div class="f full">
+            <label for="bwKg">Weight (kg)</label>
+            <input type="number" id="bwKg" class="inp" min="20" max="400" step="0.1" placeholder="e.g. 68.5" required>
+          </div>
+          <div class="f">
+            <label for="bwDate">Date</label>
+            <input type="date" id="bwDate" class="inp" required>
+          </div>
+          <div class="f">
+            <label for="bwTime">Time</label>
+            <input type="time" id="bwTime" class="inp" required>
+          </div>
+          <div class="f">
+            <label for="bwNotes">Notes</label>
+            <input type="text" id="bwNotes" class="inp" placeholder="Optional" maxlength="80">
+          </div>
+          <button type="submit" class="btn primary" style="height:33px;padding:0 14px;">+ Add</button>
+        </form>
+        <div class="bw-chart" id="bwChart"></div>
+        <div class="sw-wrap">
+          <table class="bw-tbl" id="bwTable">
+            <thead><tr><th>Date</th><th>Time</th><th>Weight</th><th>Notes</th><th></th></tr></thead>
+            <tbody id="bwBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meals (simplified) -->
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2c-2 0-4 2-4 4v6c0 1.1.9 2 2 2h2z"/></svg>
+        <h2>Meals</h2>
+        <div class="head-right" id="mealTodayCount">—</div>
+      </div>
+      <div class="panel-body">
+        <form class="meal-form" id="mealForm" style="grid-template-columns:1fr 1fr 1.8fr auto;">
+          <div class="f">
+            <label for="mealDate">Date</label>
+            <input type="date" id="mealDate" class="inp" required>
+          </div>
+          <div class="f">
+            <label for="mealTime">Time</label>
+            <input type="time" id="mealTime" class="inp" required>
+          </div>
+          <div class="f">
+            <label for="mealFood">Food / Description</label>
+            <input type="text" id="mealFood" class="inp" placeholder="e.g. 2 medium injera, 1 bowl shiro" maxlength="120" required>
+          </div>
+          <button type="submit" class="btn primary" style="height:33px;padding:0 14px;">+ Add</button>
+        </form>
+        <div id="mealList"></div>
+      </div>
+    </section>
+
+    <!-- Sleep & Water & Workout -->
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+        </svg>
+        <h2>Sleep &amp; Water &amp; Workout</h2>
+        <div class="head-right" id="swWeekBadge">Synced with selected week</div>
+      </div>
+      <div class="panel-body">
+        <div class="sw-wrap">
+          <table class="sw-tbl">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Sleep (prev night)</th>
+                <th>Wake-up</th>
+                <th>Duration</th>
+                <th>Water Intake</th>
+                <th>Workout</th>
+              </tr>
+            </thead>
+            <tbody id="swBody"></tbody>
+          </table>
+        </div>
+        <div class="sw-summary" id="swSummary"></div>
+      </div>
+    </section>
+
+    <!-- Weekly Health Summary -->
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        <h2>Weekly Health Summary</h2>
+        <div class="head-right" id="whrWeekLabel">—</div>
+      </div>
+      <div class="panel-body">
+        <div class="stats-grid" id="weeklyHealthStats"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       SIDEBAR VIEW A — STREAKS
+       ========================================================= -->
+  <div class="view" id="view-streaks" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-1 4-5 6-5 10a5 5 0 0 0 10 0c0-4-4-6-5-10z"/><path d="M12 12v8"/></svg>
+        <h2>Streaks</h2>
+        <div class="head-right">Current week</div>
+      </div>
+      <div class="panel-body">
+        <div class="streak-filter" id="streakFilter">
+          <button class="btn" data-streakfilter="all">All</button>
+          <button class="btn" data-streakfilter="habit">Habits</button>
+          <button class="btn" data-streakfilter="quit">Habits to Quit</button>
+          <button class="btn" data-streakfilter="deen">Deen</button>
+        </div>
+        <div class="streak-list" id="streakList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       SIDEBAR VIEW B — ANALYSIS
+       ========================================================= -->
+  <div class="view" id="view-analysis" hidden>
+    <div class="stats-grid" id="analysisCards"></div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        <h2>Habits — Daily Completion (Current Week)</h2>
+      </div>
+      <div class="panel-body"><div class="chart-bars" id="analysisHabitBars"></div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        <h2>Deen — Breakdown by Category (Current Week)</h2>
+      </div>
+      <div class="panel-body"><div class="cat-list" id="analysisDeenCats"></div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5"/></svg>
+        <h2>Study — Review Status (Current Week)</h2>
+      </div>
+      <div class="panel-body"><div class="cat-list" id="analysisStudyCats"></div></div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       SIDEBAR VIEW C — SETTINGS
+       ========================================================= -->
+  <div class="view" id="view-settings" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <h2>Preferences &amp; Data</h2>
+      </div>
+      <div class="panel-body">
+        <div class="setting-row">
+          <div class="setting-info"><b>Daily Sleep Goal (hours)</b><span>Reference target shown in Sleep &amp; Water summary.</span></div>
+          <input type="number" id="setSleepGoal" class="inp" min="3" max="14" step="0.5" style="width:90px;">
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><b>Daily Water Goal (Liters)</b><span>Reference target shown in Sleep &amp; Water summary.</span></div>
+          <input type="number" id="setWaterGoal" class="inp" min="0.5" max="10" step="0.25" style="width:90px;">
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><b>Study Subjects</b><span>Subjects shown in the Study dropdown.</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="newSubjectInput" class="inp" placeholder="e.g. Biology" style="width:130px;">
+            <button class="btn primary" id="addSubjectBtn">Add</button>
+          </div>
+        </div>
+        <div class="setting-row" id="subjectsListRow">
+          <div class="setting-info"><b>Current Subjects</b><span id="subjectsList" style="font-size:11px;"></span></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><b>Backup &amp; Restore</b><span>Export or import all app data as JSON.</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn" id="exportDataBtn">Export JSON</button>
+            <label class="btn" style="cursor:pointer;">Import JSON<input type="file" id="importDataInput" accept="application/json" hidden></label>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><b>Reset Everything</b><span>Permanently clear all saved data and restore defaults.</span></div>
+          <button class="btn danger" id="resetAllBtn">Reset All Data</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+</main>
+
+<!-- ================= BOTTOM NAV ================= -->
+<nav class="bottomnav" aria-label="Sections">
+  <button class="nav-btn active" data-view="view-overview">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+    </svg>
+    <span>Overview</span>
+  </button>
+  <button class="nav-btn" data-view="view-habits">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3.5c3 3.2 4.5 5.6 4.5 8.2a4.5 4.5 0 0 1-9 0c0-1.4.5-2.6 1.4-3.6.2 1.3.9 2.1 1.9 2.1 1.2 0 1.7-1.2 1.2-3.3-.2-.9-.5-1.8-1-3.4z"/>
+    </svg>
+    <span>Habits</span>
+  </button>
+  <button class="nav-btn" data-view="view-deen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>
+    </svg>
+    <span>Deen</span>
+  </button>
+  <button class="nav-btn" data-view="view-study">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H19"/>
+    </svg>
+    <span>Study</span>
+  </button>
+  <button class="nav-btn" data-view="view-health">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+    </svg>
+    <span>Health</span>
+  </button>
+</nav>
+
+<!-- ================= QUICK ACTION FAB ================= -->
+<div class="fab-menu" id="fabMenu">
+  <button class="fab-item" data-quick="weight">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    Log weight
+  </button>
+  <button class="fab-item" data-quick="meal">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2c-2 0-4 2-4 4v6c0 1.1.9 2 2 2h2z"/></svg>
+    Log meal
+  </button>
+  <button class="fab-item" data-quick="sleep">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    Log sleep
+  </button>
+  <button class="fab-item" data-quick="wake">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg>
+    Log wake-up
+  </button>
+</div>
+<button class="fab" id="fab" aria-label="Quick actions">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
+<!-- ================= HABIT DAYS MODAL ================= -->
+<div class="modal-backdrop" id="habitDaysModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="habitDaysTitle">
+    <h3 id="habitDaysTitle">Select days for this habit</h3>
+    <form id="habitDaysForm">
+      <div class="field">
+        <label>Days of the week</label>
+        <div class="day-pills" id="habitDayPills"></div>
+        <div class="day-quick">
+          <button type="button" id="pickAllHabitDays">All 7 days</button>
+          <button type="button" id="pickWeekdaysHabit">Mon–Fri</button>
+          <button type="button" id="pickClearHabitDays">Clear</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="habitDaysCancel">Cancel</button>
+        <button type="submit" class="btn primary">Save Days</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= HABIT TO QUIT MODAL ================= -->
+<div class="modal-backdrop" id="quitHabitModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="quitHabitTitle">
+    <h3 id="quitHabitTitle">Add habit to quit</h3>
+    <form id="quitHabitForm">
+      <div class="field"><label for="quitHabitName">Name</label><input type="text" id="quitHabitName" maxlength="60" required placeholder="e.g. Smoking, Late-night scrolling"></div>
+      <div class="field">
+        <label>Days of the week</label>
+        <div class="day-pills" id="quitDayPills"></div>
+        <div class="day-quick">
+          <button type="button" id="pickAllQuitDays">All 7 days</button>
+          <button type="button" id="pickWeekdaysQuit">Mon–Fri</button>
+          <button type="button" id="pickClearQuitDays">Clear</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="quitHabitCancel">Cancel</button>
+        <button type="submit" class="btn primary">Add Habit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= WEIGHT / MEAL QUICK MODALS (simple) ================= -->
+<div class="modal-backdrop" id="quickWeightModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Log Weight</h3>
+    <form id="quickWeightForm">
+      <div class="field"><label for="qWeightKg">Weight (kg)</label><input type="number" id="qWeightKg" min="20" max="400" step="0.1" required></div>
+      <div class="field-row">
+        <div class="field"><label for="qWeightDate">Date</label><input type="date" id="qWeightDate" required></div>
+        <div class="field"><label for="qWeightTime">Time</label><input type="time" id="qWeightTime" required></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="qWeightCancel">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="quickMealModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Log Meal</h3>
+    <form id="quickMealForm">
+      <div class="field"><label for="qMealFood">Food / Description</label><input type="text" id="qMealFood" maxlength="120" required></div>
+      <div class="field-row">
+        <div class="field"><label for="qMealDate">Date</label><input type="date" id="qMealDate" required></div>
+        <div class="field"><label for="qMealTime">Time</label><input type="time" id="qMealTime" required></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="qMealCancel">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   0. UTILITIES
+   ============================================================ */
+const STORAGE_KEY = 'stos_planner_v2';
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.prototype.slice.call(r.querySelectorAll(s));
+
+function esc(v){
+  return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function uid(){ return 'id' + Math.random().toString(36).slice(2, 9); }
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
+function startOfWeek(d){
+  const x = new Date(d);
+  const idx = (x.getDay() + 6) % 7;
+  x.setDate(x.getDate() - idx);
+  x.setHours(0,0,0,0);
+  return x;
+}
+function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function toISODate(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+function fmtMonthDay(d){ return MONTHS[d.getMonth()] + ' ' + d.getDate(); }
+function isoToDate(iso){
+  const p = iso.split('-');
+  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+}
+function diffDays(aISO, bISO){
+  const a = isoToDate(aISO), b = isoToDate(bISO);
+  return Math.round((b - a) / 86400000);
+}
+function addDaysISO(iso, n){ return toISODate(addDays(isoToDate(iso), n)); }
+
+function parseTimeToMin(str){
+  if (!str || typeof str !== 'string') return null;
+  const p = str.split(':');
+  if (p.length < 2) return null;
+  const h = Number(p[0]), m = Number(p[1]);
+  if (isNaN(h) || isNaN(m)) return null;
+  return h * 60 + m;
+}
+function fmtMin(mins){
+  const h24 = Math.floor(mins / 60) % 24;
+  const m = mins % 60;
+  const suffix = h24 >= 12 ? 'PM' : 'AM';
+  let hh = h24 % 12; if (hh === 0) hh = 12;
+  return hh + ':' + pad2(m) + ' ' + suffix;
+}
+function calcSleepDuration(prevSleepStr, currentWakeStr){
+  const s = parseTimeToMin(prevSleepStr);
+  const w = parseTimeToMin(currentWakeStr);
+  if (s === null || w === null) return null;
+  let diff = w - s;
+  if (diff <= 0) diff += 1440;
+  return diff / 60;
+}
+
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2100);
+}
+
+/* ============================================================
+   1. TEMPLATES
+   ============================================================ */
+function templateHabits(){
+  return [
+    { id:'h1', name:'Sleep 10 PM – 5 AM' },
+    { id:'h2', name:"5 Salah + Jama'a" },
+    { id:'h3', name:"Qur'an (4 pages)" },
+    { id:'h4', name:'Workout' },
+    { id:'h5', name:'No phone / screen-time limit' },
+    { id:'h6', name:'Read / Learn' },
+    { id:'h7', name:'Healthy food' },
+    { id:'h8', name:'Stay consistent' }
+  ];
+}
+function templateDeen(){
+  return [
+    { id:'d1',  name:'Fajr',                  group:'Prayers' },
+    { id:'d2',  name:'Dhuhr',                 group:'Prayers' },
+    { id:'d3',  name:'Asr',                   group:'Prayers' },
+    { id:'d4',  name:'Maghrib',               group:'Prayers' },
+    { id:'d5',  name:'Isha',                  group:'Prayers' },
+    { id:'d6',  name:'Sunnah before Fajr',    group:'Sunnah' },
+    { id:'d7',  name:'Sunnah before Dhuhr',   group:'Sunnah' },
+    { id:'d8',  name:'Sunnah after Dhuhr',    group:'Sunnah' },
+    { id:'d9',  name:'Sunnah before Asr',     group:'Sunnah' },
+    { id:'d10', name:'Sunnah after Maghrib',  group:'Sunnah' },
+    { id:'d11', name:'Sunnah after Isha',     group:'Sunnah' },
+    { id:'d12', name:'Adhkar after Fajr',     group:'Adhkar' },
+    { id:'d13', name:'Adhkar after Dhuhr',    group:'Adhkar' },
+    { id:'d14', name:'Adhkar after Asr',      group:'Adhkar' },
+    { id:'d15', name:'Adhkar after Maghrib',  group:'Adhkar' },
+    { id:'d16', name:'Adhkar after Isha',     group:'Adhkar' },
+    { id:'d17', name:'Morning adhkar',        group:'Adhkar' },
+    { id:'d18', name:'Evening adhkar',        group:'Adhkar' },
+    { id:'d19', name:"Qur'an",                group:"Qur'an & Duha" },
+    { id:'d20', name:'Duha',                  group:"Qur'an & Duha" }
+  ];
+}
+function templateQuitHabits(){
+  return [
+    { id:'q1', name:'No late-night scrolling', days:[true,true,true,true,true,true,true] },
+    { id:'q2', name:'No sugary drinks', days:[true,true,true,true,true,true,true] }
+  ];
+}
+function templateWellness(){
+  const days = [];
+  for (let i = 0; i < 7; i++) days.push({ sleep: '', wake: '', water: '', unit: 'ml', workout: false });
+  return days;
+}
+
+const DEFAULT_SUBJECTS = ['Mathematics','Psychology','Emerging Technology','History','Economics'];
+
+/* Spaced repetition schedule: D0, D1, D3, D7, D14, D30 */
+const SR_STAGES = [
+  { key:'d0',  offset:0,  label:'D0' },
+  { key:'d1',  offset:1,  label:'D1' },
+  { key:'d3',  offset:3,  label:'D3' },
+  { key:'d7',  offset:7,  label:'D7' },
+  { key:'d14', offset:14, label:'D14' },
+  { key:'d30', offset:30, label:'D30' }
+];
+
+function defaultState(){
+  return {
+    habitWeeks: {},
+    wellnessWeeks: {},
+    deenWeeks: {},
+    quitHabits: [],
+    quitWeeks: {},
+    healthWeights: [],
+    healthMeals: [],
+    spacedRep: [],
+    subjects: DEFAULT_SUBJECTS.slice(),
+    settings: {
+      sleepGoal: 7,
+      waterGoal: 2.5
+    }
+  };
+}
+
+/* ============================================================
+   2. PERSISTENCE
+   ============================================================ */
+let state = null;
+let saveTimer = null;
+
+function loadState(){
+  let raw = null;
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch(e){ raw = null; }
+  let parsed = null;
+  if (raw){ try { parsed = JSON.parse(raw); } catch(e){ parsed = null; } }
+  if (!parsed || typeof parsed !== 'object') return defaultState();
+  return normalizeState(parsed);
+}
+
+function normalizeState(s){
+  const d = defaultState();
+  const out = Object.assign({}, d, s);
+  ['habitWeeks','wellnessWeeks','deenWeeks','quitWeeks'].forEach(function(k){
+    if (!out[k] || typeof out[k] !== 'object') out[k] = {};
+  });
+  if (!Array.isArray(out.quitHabits) || !out.quitHabits.length) out.quitHabits = templateQuitHabits();
+  if (!Array.isArray(out.spacedRep)) out.spacedRep = [];
+  if (!Array.isArray(out.healthWeights)) out.healthWeights = [];
+  if (!Array.isArray(out.healthMeals)) out.healthMeals = [];
+  if (!Array.isArray(out.subjects) || !out.subjects.length) out.subjects = DEFAULT_SUBJECTS.slice();
+  out.settings = Object.assign({}, d.settings, out.settings || {});
+
+  // Normalize spaced repetition items into new stage-based structure
+  out.spacedRep.forEach(function(c){
+    if (typeof c.subject !== 'string') c.subject = '';
+    if (typeof c.name !== 'string') c.name = c.topic || 'Untitled';
+    if (!c.initialDate) c.initialDate = toISODate(new Date());
+    if (!c.stages || typeof c.stages !== 'object'){
+      // Migrate old data: create stages from reviews if possible
+      c.stages = {};
+      if (c.initialCompleted) c.stages.d0 = { done: true, completedDate: c.actualCompletionDate || c.initialDate, due: c.initialDate };
+      if (Array.isArray(c.reviews)){
+        c.reviews.forEach(function(r){
+          const key = 'd' + (r.offset || 1);
+          if (SR_STAGES.some(function(s){ return s.key === key; })){
+            c.stages[key] = { done: !!r.done, completedDate: r.completedDate || null, due: r.due || null };
+          }
+        });
+      }
+      delete c.reviews;
+      delete c.initialCompleted;
+      delete c.actualCompletionDate;
+    }
+    if (!c.completed) c.completed = false;
+    if (c.completed === true && !c.completedDate) c.completedDate = null;
+  });
+  return out;
+}
+
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch(e){ toast('Could not save locally — storage may be full.'); }
+  }, 150);
+}
+
+/* ============================================================
+   3. PER-WEEK ACCESSORS
+   ============================================================ */
+function getHabitWeek(wk){
+  if (!state.habitWeeks[wk]){
+    state.habitWeeks[wk] = {
+      items: templateHabits().map(function(h){ h.days = [true,true,true,true,true,true,true]; return h; }),
+      checks: {}
+    };
+  }
+  const hw = state.habitWeeks[wk];
+  hw.items.forEach(function(it){ if (!Array.isArray(it.days)) it.days = [true,true,true,true,true,true,true]; });
+  return hw;
+}
+function getWellnessWeek(wk){
+  if (!Array.isArray(state.wellnessWeeks[wk]) || state.wellnessWeeks[wk].length !== 7){
+    state.wellnessWeeks[wk] = templateWellness();
+  }
+  // Ensure workout flag exists
+  state.wellnessWeeks[wk].forEach(function(d){ if (typeof d.workout !== 'boolean') d.workout = false; });
+  return state.wellnessWeeks[wk];
+}
+function getDeenWeek(wk){
+  if (!state.deenWeeks[wk]) state.deenWeeks[wk] = { items: templateDeen(), checks: {} };
+  return state.deenWeeks[wk];
+}
+function getQuitWeek(wk){
+  if (!state.quitWeeks[wk]) state.quitWeeks[wk] = { checks: {} };
+  return state.quitWeeks[wk];
+}
+
+/* ============================================================
+   4. NAVIGATION
+   ============================================================ */
+const weekOffsets = { habit: 0, quit: 0, deen: 0 };
+
+function getWeekStart(kind){
+  const key = (kind === 'quit') ? 'quit' : kind;
+  return addDays(startOfWeek(new Date()), weekOffsets[key] * 7);
+}
+function isCurrentWeek(kind){
+  const key = (kind === 'quit') ? 'quit' : kind;
+  return weekOffsets[key] === 0;
+}
+function todayIndex(){ return (new Date().getDay() + 6) % 7; }
+
+function weekLabelHTML(ws){
+  const end = addDays(ws, 6);
+  return fmtMonthDay(ws) + ' – ' + fmtMonthDay(end) +
+         ' <span class="yr">' + end.getFullYear() + '</span>';
+}
+
+function showView(id){
+  $$('.view').forEach(function(v){ v.hidden = (v.id !== id); });
+  $$('.nav-btn').forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-view') === id);
+  });
+  $$('.side-btn').forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-sideview') === id);
+  });
+  if (id === 'view-overview') renderOverview();
+  if (id === 'view-analysis') renderAnalysis();
+  if (id === 'view-streaks') renderStreaks();
+  if (id === 'view-settings') renderSettings();
+  if (id === 'view-health'){ renderHealthDash(); renderBodyweight(); renderMeals(); renderSleepWater(); renderWeeklyHealth(); }
+  if (id === 'view-study'){ renderStudyPlan(); }
+  if (id === 'view-habits'){ renderTracker('habit'); renderQuitHabits(); }
+  if (id === 'view-deen'){ renderTracker('deen'); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$$('.nav-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){ showView(btn.getAttribute('data-view')); });
+});
+
+function openSidebar(){ $('#sidebar').classList.add('open'); $('#sidebarBackdrop').classList.add('open'); }
+function closeSidebar(){ $('#sidebar').classList.remove('open'); $('#sidebarBackdrop').classList.remove('open'); }
+$('#openSidebar').addEventListener('click', openSidebar);
+$('#closeSidebar').addEventListener('click', closeSidebar);
+$('#sidebarBackdrop').addEventListener('click', closeSidebar);
+$$('.side-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){ closeSidebar(); showView(btn.getAttribute('data-sideview')); });
+});
+
+function renderByKind(kind){
+  if (kind === 'habit'){ renderTracker('habit'); renderQuitHabits(); }
+  else if (kind === 'quit'){ renderQuitHabits(); }
+  else renderTracker(kind);
+}
+
+document.addEventListener('click', function(e){
+  const p = e.target.closest('[data-weekprev]');
+  if (p){ const k = p.getAttribute('data-weekprev'); weekOffsets[k] = (weekOffsets[k]||0) - 1; renderByKind(k); return; }
+  const n = e.target.closest('[data-weeknext]');
+  if (n){ const k = n.getAttribute('data-weeknext'); weekOffsets[k] = (weekOffsets[k]||0) + 1; renderByKind(k); return; }
+  const t = e.target.closest('[data-weektoday]');
+  if (t){ const k = t.getAttribute('data-weektoday'); weekOffsets[k] = 0; renderByKind(k); return; }
+});
+
+/* ============================================================
+   5. HABIT & DEEN TRACKERS
+   ============================================================ */
+const TRACKERS = {
+  habit: {
+    getWeek: getHabitWeek, headEl:'#habitHead', bodyEl:'#habitBody', footEl:'#habitFoot',
+    labelEl:'#habitWeekLabel', pctEl:'#habitWeekPct', nameLabel:'Habit',
+    emptyText:'No habits for this week. Add one below.', grouped:false
+  },
+  deen: {
+    getWeek: getDeenWeek, headEl:'#deenHead', bodyEl:'#deenBody', footEl:'#deenFoot',
+    labelEl:'#deenWeekLabel', pctEl:'#deenWeekPct', nameLabel:'Deen',
+    emptyText:'No deen items for this week. Add one below.', grouped:true
+  }
+};
+
+function checksFor(weekObj, itemId){
+  if (!Array.isArray(weekObj.checks[itemId])){
+    weekObj.checks[itemId] = [false,false,false,false,false,false,false];
+  }
+  return weekObj.checks[itemId];
+}
+
+function renderTracker(kind){
+  const cfg = TRACKERS[kind];
+  const ws = getWeekStart(kind);
+  const wk = toISODate(ws);
+  const weekObj = cfg.getWeek(wk);
+  const items = weekObj.items;
+  const tIdx = todayIndex();
+  const current = isCurrentWeek(kind);
+
+  const lbl = $(cfg.labelEl);
+  if (lbl) lbl.innerHTML = (current ? 'This week · ' : '') + weekLabelHTML(ws);
+
+  let head = '<tr><th class="hname">' + cfg.nameLabel + '</th>';
+  for (let d = 0; d < 7; d++){
+    const dt = addDays(ws, d);
+    const today = current && d === tIdx;
+    head += '<th' + (today ? ' class="is-today"' : '') + '>' +
+      '<span class="d">' + DAYS[d].charAt(0) + '</span>' +
+      '<span class="dn">' + dt.getDate() + '</span></th>';
+  }
+  head += '<th class="hpct">%</th></tr>';
+  $(cfg.headEl).innerHTML = head;
+
+  let html = '';
+  let totalChecks = 0, totalPossible = 0, lastGroup = null;
+
+  items.forEach(function(item){
+    if (cfg.grouped && item.group && item.group !== lastGroup){
+      lastGroup = item.group;
+      html += '<tr class="group"><td colspan="9">' + esc(item.group) + '</td></tr>';
+    }
+    const checks = checksFor(weekObj, item.id);
+    const days = item.days || [true,true,true,true,true,true,true];
+    const activeDays = days.filter(Boolean).length || 7;
+    const done = checks.filter(function(v, i){ return v && days[i]; }).length;
+    totalChecks += done; totalPossible += activeDays;
+    const pct = Math.round(done / activeDays * 100);
+
+    html += '<tr>';
+    html += '<td class="hname"><div class="habit-wrap">' +
+      '<input class="bare habit-name" data-itemname="' + esc(item.id) + '" value="' + esc(item.name) + '" aria-label="Name">' +
+      (kind === 'habit'
+        ? '<button class="del-mini" data-editdays="' + esc(item.id) + '" title="Edit days" aria-label="Edit days" style="font-size:11px;">📅</button>'
+        : '') +
+      '<button class="del-mini" data-delitem="' + esc(item.id) + '" aria-label="Delete">&times;</button>' +
+    '</div></td>';
+
+    for (let d = 0; d < 7; d++){
+      const today = current && d === tIdx;
+      const isActive = days[d];
+      html += '<td' + (today ? ' class="is-today-col"' : '') + '>';
+      if (isActive){
+        html += '<input type="checkbox" data-itemcheck="' + esc(item.id) + '" data-day="' + d + '"' +
+          (checks[d] ? ' checked' : '') + ' aria-label="' + esc(item.name) + ' on ' + DAYS[d] + '">';
+      } else {
+        html += '<span style="color:#DDE3EA;font-size:9px;">—</span>';
+      }
+      html += '</td>';
+    }
+    html += '<td style="font-size:9px;color:var(--muted);">' + pct + '</td></tr>';
+  });
+
+  $(cfg.bodyEl).innerHTML = html || '<tr><td colspan="9" class="empty-state">' + cfg.emptyText + '</td></tr>';
+
+  let foot = '<tr class="total"><td class="hname">Daily</td>';
+  for (let d = 0; d < 7; d++){
+    let c = 0, active = 0;
+    items.forEach(function(it){
+      const arr = weekObj.checks[it.id];
+      const dayActive = (it.days || [true,true,true,true,true,true,true])[d];
+      if (dayActive){ active++; if (arr && arr[d]) c++; }
+    });
+    foot += '<td>' + (active ? Math.round(c / active * 100) : 0) + '</td>';
+  }
+  foot += '<td></td></tr>';
+  $(cfg.footEl).innerHTML = foot;
+
+  const weekPct = totalPossible ? Math.round(totalChecks / totalPossible * 100) : 0;
+  const pctEl = $(cfg.pctEl);
+  if (pctEl) pctEl.textContent = weekPct + '% this week';
+}
+
+function bindTracker(kind){
+  const cfg = TRACKERS[kind];
+  const body = $(cfg.bodyEl);
+
+  body.addEventListener('change', function(e){
+    const cb = e.target.closest('[data-itemcheck]');
+    if (!cb) return;
+    const wk = toISODate(getWeekStart(kind));
+    const weekObj = cfg.getWeek(wk);
+    const checks = checksFor(weekObj, cb.getAttribute('data-itemcheck'));
+    checks[Number(cb.getAttribute('data-day'))] = cb.checked;
+    save(); renderTracker(kind);
+  });
+
+  body.addEventListener('input', function(e){
+    const f = e.target.closest('[data-itemname]');
+    if (!f) return;
+    const wk = toISODate(getWeekStart(kind));
+    const weekObj = cfg.getWeek(wk);
+    const item = weekObj.items.find(function(x){ return x.id === f.getAttribute('data-itemname'); });
+    if (item){ item.name = f.value; save(); }
+  });
+
+  body.addEventListener('click', function(e){
+    const editBtn = e.target.closest('[data-editdays]');
+    if (editBtn && kind === 'habit'){ openHabitDaysModalForEdit(editBtn.getAttribute('data-editdays')); return; }
+    const btn = e.target.closest('[data-delitem]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-delitem');
+    if (!confirm('Delete this item for this week only?')) return;
+    const wk = toISODate(getWeekStart(kind));
+    const weekObj = cfg.getWeek(wk);
+    weekObj.items = weekObj.items.filter(function(x){ return x.id !== id; });
+    delete weekObj.checks[id];
+    save(); renderTracker(kind);
+  });
+}
+bindTracker('habit');
+bindTracker('deen');
+
+/* ---- Add / Edit Habit Days ---- */
+let selectedHabitDays = [true,true,true,true,true,true,true];
+let editingHabitDaysId = null;
+
+function renderHabitDayPills(){
+  $('#habitDayPills').innerHTML = DAYS.map(function(d, i){
+    return '<button type="button" class="day-pill' + (selectedHabitDays[i] ? ' selected' : '') + '" data-hday="' + i + '">' + d + '</button>';
+  }).join('');
+}
+$('#habitDayPills').addEventListener('click', function(e){
+  const btn = e.target.closest('[data-hday]');
+  if (!btn) return;
+  const d = Number(btn.getAttribute('data-hday'));
+  selectedHabitDays[d] = !selectedHabitDays[d];
+  renderHabitDayPills();
+});
+$('#pickAllHabitDays').addEventListener('click', function(){ selectedHabitDays = [true,true,true,true,true,true,true]; renderHabitDayPills(); });
+$('#pickWeekdaysHabit').addEventListener('click', function(){ selectedHabitDays = [true,true,true,true,true,false,false]; renderHabitDayPills(); });
+$('#pickClearHabitDays').addEventListener('click', function(){ selectedHabitDays = [false,false,false,false,false,false,false]; renderHabitDayPills(); });
+
+function openHabitDaysModalForAdd(){
+  editingHabitDaysId = null;
+  selectedHabitDays = [true,true,true,true,true,true,true];
+  $('#habitDaysTitle').textContent = 'Select days for this habit';
+  renderHabitDayPills();
+  $('#habitDaysModal').hidden = false;
+}
+function openHabitDaysModalForEdit(itemId){
+  const wk = toISODate(getWeekStart('habit'));
+  const weekObj = getHabitWeek(wk);
+  const item = weekObj.items.find(function(x){ return x.id === itemId; });
+  if (!item) return;
+  editingHabitDaysId = itemId;
+  selectedHabitDays = (item.days || [true,true,true,true,true,true,true]).slice();
+  $('#habitDaysTitle').textContent = 'Edit days: ' + item.name;
+  renderHabitDayPills();
+  $('#habitDaysModal').hidden = false;
+}
+
+$('#addHabit').addEventListener('click', openHabitDaysModalForAdd);
+$('#habitDaysCancel').addEventListener('click', function(){ $('#habitDaysModal').hidden = true; });
+$('#habitDaysModal').addEventListener('click', function(e){ if (e.target === $('#habitDaysModal')) $('#habitDaysModal').hidden = true; });
+$('#habitDaysForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const wk = toISODate(getWeekStart('habit'));
+  const weekObj = getHabitWeek(wk);
+  if (editingHabitDaysId){
+    const item = weekObj.items.find(function(x){ return x.id === editingHabitDaysId; });
+    if (item) item.days = selectedHabitDays.slice();
+    save(); renderTracker('habit');
+    $('#habitDaysModal').hidden = true;
+    toast('Habit days updated.');
+  } else {
+    weekObj.items.push({ id: uid(), name: 'New habit', days: selectedHabitDays.slice() });
+    save(); renderTracker('habit');
+    $('#habitDaysModal').hidden = true;
+    const inputs = $$('#habitBody .habit-name');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+    toast('Habit added with selected days.');
+  }
+});
+
+$('#addDeen').addEventListener('click', function(){
+  const wk = toISODate(getWeekStart('deen'));
+  const weekObj = getDeenWeek(wk);
+  weekObj.items.push({ id: uid(), name: 'New item', group: 'Personal' });
+  save(); renderTracker('deen');
+  const inputs = $$('#deenBody .habit-name');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+});
+
+/* ============================================================
+   6. QUIT HABITS
+   ============================================================ */
+function computeQuitStreak(checks, days){
+  if (!Array.isArray(checks) || !Array.isArray(days)) return { current: 0, best: 0 };
+  let current = 0;
+  for (let d = 6; d >= 0; d--){
+    if (!days[d]){ if (current === 0) continue; else break; }
+    if (checks[d]) current++;
+    else break;
+  }
+  let best = 0, run = 0;
+  for (let d = 0; d < 7; d++){
+    if (!days[d]) continue;
+    if (checks[d]){ run++; if (run > best) best = run; }
+    else run = 0;
+  }
+  return { current: current, best: Math.max(best, current) };
+}
+
+function computeQuitCurrentStreakAcrossWeeks(item, viewedWeekStartISO){
+  const days = item.days || [true,true,true,true,true,true,true];
+  let streak = 0;
+  let cursor = addDaysISO(viewedWeekStartISO, 6);
+  for (let i = 0; i < 400; i++){
+    const wkIso = toISODate(startOfWeek(isoToDate(cursor)));
+    const quitWeek = state.quitWeeks[wkIso];
+    if (!quitWeek || !Array.isArray(quitWeek.checks[item.id])) break;
+    const idx = diffDays(wkIso, cursor);
+    if (idx < 0 || idx > 6) break;
+    const dayActive = days[idx];
+    const checked = quitWeek.checks[item.id][idx];
+    if (!dayActive){ cursor = addDaysISO(cursor, -1); continue; }
+    if (checked) streak++;
+    else break;
+    cursor = addDaysISO(cursor, -1);
+  }
+  return streak;
+}
+
+function computeQuitBestStreakAcrossWeeks(item, viewedWeekStartISO){
+  const days = item.days || [true,true,true,true,true,true,true];
+  let best = 0;
+  for (let w = 0; w < 13; w++){
+    const wkIso = toISODate(addDays(isoToDate(viewedWeekStartISO), -7 * w));
+    const quitWeek = state.quitWeeks[wkIso];
+    if (!quitWeek || !Array.isArray(quitWeek.checks[item.id])) continue;
+    const checks = quitWeek.checks[item.id];
+    let run = 0;
+    for (let d = 0; d < 7; d++){
+      if (!days[d]) continue;
+      if (checks[d]){ run++; if (run > best) best = run; }
+      else run = 0;
+    }
+  }
+  return best;
+}
+
+function renderQuitHabits(){
+  const ws = getWeekStart('quit');
+  const wk = toISODate(ws);
+  const quitWeek = getQuitWeek(wk);
+  const tIdx = todayIndex();
+  const current = isCurrentWeek('quit');
+  const items = state.quitHabits;
+
+  $('#quitWeekLabel').innerHTML = (current ? 'This week · ' : '') + weekLabelHTML(ws);
+
+  let head = '<tr><th class="hname">Habit to Quit</th>';
+  for (let d = 0; d < 7; d++){
+    const dt = addDays(ws, d);
+    const today = current && d === tIdx;
+    head += '<th' + (today ? ' class="is-today"' : '') + '>' +
+      '<span class="d">' + DAYS[d].charAt(0) + '</span>' +
+      '<span class="dn">' + dt.getDate() + '</span></th>';
+  }
+  head += '<th class="hstreak">🔥 now / best</th></tr>';
+  $('#quitHead').innerHTML = head;
+
+  let html = '';
+  let totalDone = 0, totalActive = 0;
+
+  items.forEach(function(item){
+    if (!Array.isArray(quitWeek.checks[item.id])) quitWeek.checks[item.id] = [false,false,false,false,false,false,false];
+    const checks = quitWeek.checks[item.id];
+    const days = item.days || [true,true,true,true,true,true,true];
+
+    const inWeek = computeQuitStreak(checks, days);
+    const crossCur = computeQuitCurrentStreakAcrossWeeks(item, wk);
+    const crossBest = Math.max(computeQuitBestStreakAcrossWeeks(item, wk), inWeek.best, crossCur);
+
+    const cur = Math.max(inWeek.current, crossCur);
+    const best = crossBest;
+
+    for (let d = 0; d < 7; d++){
+      if (days[d]){ totalActive++; if (checks[d]) totalDone++; }
+    }
+
+    html += '<tr>';
+    html += '<td class="hname"><div class="habit-wrap">' +
+      '<span class="habit-name" style="padding:1px 2px;">' + esc(item.name) + '</span>' +
+      '<button class="del-mini" data-delquit="' + esc(item.id) + '" aria-label="Delete">&times;</button>' +
+    '</div></td>';
+
+    for (let d = 0; d < 7; d++){
+      const today = current && d === tIdx;
+      html += '<td' + (today ? ' class="is-today-col"' : '') + '>';
+      if (days[d]){
+        html += '<input type="checkbox" data-quitcheck="' + esc(item.id) + '" data-day="' + d + '"' +
+          (checks[d] ? ' checked' : '') + ' aria-label="' + esc(item.name) + ' on ' + DAYS[d] + '">';
+      } else {
+        html += '<span style="color:#DDE3EA;font-size:9px;">—</span>';
+      }
+      html += '</td>';
+    }
+    html += '<td class="hstreak">' + (cur >= 3 ? '🔥 ' : '') + cur + 'd / ' + best + 'd</td>';
+    html += '</tr>';
+  });
+
+  $('#quitBody').innerHTML = html || '<tr><td colspan="9" class="empty-state">No habits to quit. Add one below.</td></tr>';
+
+  let foot = '<tr class="total"><td class="hname">Daily clean</td>';
+  for (let d = 0; d < 7; d++){
+    let c = 0, active = 0;
+    items.forEach(function(it){
+      const arr = quitWeek.checks[it.id];
+      const dayActive = (it.days || [true,true,true,true,true,true,true])[d];
+      if (dayActive){ active++; if (arr && arr[d]) c++; }
+    });
+    foot += '<td>' + (active ? Math.round(c / active * 100) : 0) + '</td>';
+  }
+  foot += '<td></td></tr>';
+  $('#quitFoot').innerHTML = foot;
+
+  const pct = totalActive ? Math.round(totalDone / totalActive * 100) : 0;
+  $('#quitWeekPct').textContent = pct + '% clean this week';
+}
+
+$('#quitBody').addEventListener('change', function(e){
+  const cb = e.target.closest('[data-quitcheck]');
+  if (!cb) return;
+  const wk = toISODate(getWeekStart('quit'));
+  const quitWeek = getQuitWeek(wk);
+  const id = cb.getAttribute('data-quitcheck');
+  if (!Array.isArray(quitWeek.checks[id])) quitWeek.checks[id] = [false,false,false,false,false,false,false];
+  quitWeek.checks[id][Number(cb.getAttribute('data-day'))] = cb.checked;
+  save(); renderQuitHabits();
+});
+$('#quitBody').addEventListener('click', function(e){
+  const btn = e.target.closest('[data-delquit]');
+  if (!btn) return;
+  if (!confirm('Delete this habit to quit?')) return;
+  const id = btn.getAttribute('data-delquit');
+  state.quitHabits = state.quitHabits.filter(function(x){ return x.id !== id; });
+  save(); renderQuitHabits();
+});
+
+let selectedQuitDays = [true,true,true,true,true,true,true];
+function renderQuitDayPills(){
+  $('#quitDayPills').innerHTML = DAYS.map(function(d, i){
+    return '<button type="button" class="day-pill' + (selectedQuitDays[i] ? ' selected' : '') + '" data-qday="' + i + '">' + d + '</button>';
+  }).join('');
+}
+$('#quitDayPills').addEventListener('click', function(e){
+  const btn = e.target.closest('[data-qday]');
+  if (!btn) return;
+  const d = Number(btn.getAttribute('data-qday'));
+  selectedQuitDays[d] = !selectedQuitDays[d];
+  renderQuitDayPills();
+});
+$('#pickAllQuitDays').addEventListener('click', function(){ selectedQuitDays = [true,true,true,true,true,true,true]; renderQuitDayPills(); });
+$('#pickWeekdaysQuit').addEventListener('click', function(){ selectedQuitDays = [true,true,true,true,true,false,false]; renderQuitDayPills(); });
+$('#pickClearQuitDays').addEventListener('click', function(){ selectedQuitDays = [false,false,false,false,false,false,false]; renderQuitDayPills(); });
+
+$('#addQuit').addEventListener('click', function(){
+  selectedQuitDays = [true,true,true,true,true,true,true];
+  $('#quitHabitName').value = '';
+  renderQuitDayPills();
+  $('#quitHabitModal').hidden = false;
+});
+$('#quitHabitCancel').addEventListener('click', function(){ $('#quitHabitModal').hidden = true; });
+$('#quitHabitModal').addEventListener('click', function(e){ if (e.target === $('#quitHabitModal')) $('#quitHabitModal').hidden = true; });
+$('#quitHabitForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const name = $('#quitHabitName').value.trim();
+  if (!name) return;
+  state.quitHabits.push({ id: uid(), name: name, days: selectedQuitDays.slice() });
+  save(); renderQuitHabits();
+  $('#quitHabitModal').hidden = true;
+  toast('Habit to quit added.');
+});
+
+/* ============================================================
+   7. OVERVIEW
+   ============================================================ */
+function renderOverview(){
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  const hour = now.getHours();
+  let greeting = 'Hello';
+  if (hour < 12) greeting = 'Good morning';
+  else if (hour < 18) greeting = 'Good afternoon';
+  else greeting = 'Good evening';
+  $('#overviewGreeting').textContent = greeting + ', welcome back.';
+  $('#overviewDate').textContent = dateStr;
+
+  const tIdx = todayIndex();
+  const weekStart = toISODate(startOfWeek(now));
+
+  // --- Today's progress ---
+  const hw = getHabitWeek(weekStart);
+  let habitDone = 0, habitTotal = 0;
+  hw.items.forEach(function(item){
+    const checks = hw.checks[item.id] || [];
+    const days = item.days || [true,true,true,true,true,true,true];
+    if (days[tIdx]){
+      habitTotal++;
+      if (checks[tIdx]) habitDone++;
+    }
+  });
+  const habitPct = habitTotal ? Math.round(habitDone / habitTotal * 100) : 0;
+
+  const dw = getDeenWeek(weekStart);
+  let deenDone = 0, deenTotal = 0;
+  dw.items.forEach(function(item){
+    const checks = dw.checks[item.id] || [];
+    const days = item.days || [true,true,true,true,true,true,true];
+    if (days[tIdx]){
+      deenTotal++;
+      if (checks[tIdx]) deenDone++;
+    }
+  });
+  const deenPct = deenTotal ? Math.round(deenDone / deenTotal * 100) : 0;
+
+  // --- Study ---
+  const srStats = getSRStats();
+
+  // --- Health snapshot ---
+  const health = getHealthSnapshot();
+
+  // --- Weekly summary ---
+  const weekPct = computeWeekHabitPct(weekStart);
+  const weekDeenPct = computeWeekDeenPct(weekStart);
+  const weekSrPct = computeWeekSRPct(weekStart);
+
+  const grid = $('#overviewGrid');
+  grid.innerHTML = '';
+
+  // Card 1: Today's progress
+  const c1 = document.createElement('div');
+  c1.className = 'overview-card';
+  c1.innerHTML =
+    '<h3>Today\'s Progress</h3>' +
+    '<div class="overview-row"><span class="lbl">Habits</span><span class="val">' + habitDone + ' / ' + habitTotal + '</span></div>' +
+    '<div class="overview-progress"><span style="width:' + habitPct + '%"></span></div>' +
+    '<div class="overview-row" style="margin-top:6px;"><span class="lbl">Deen</span><span class="val">' + deenDone + ' / ' + deenTotal + '</span></div>' +
+    '<div class="overview-progress blue"><span style="width:' + deenPct + '%"></span></div>' +
+    '<div class="overview-sub" style="margin-top:6px;">' + habitPct + '% habits · ' + deenPct + '% deen</div>';
+  grid.appendChild(c1);
+
+  // Card 2: Study
+  const c2 = document.createElement('div');
+  c2.className = 'overview-card';
+  c2.innerHTML =
+    '<h3>Study</h3>' +
+    '<div class="overview-row"><span class="lbl">Due today</span><span class="val">' + srStats.dueToday + '</span></div>' +
+    '<div class="overview-row"><span class="lbl">Overdue</span><span class="val" style="color:' + (srStats.overdue > 0 ? 'var(--coral)' : 'var(--navy)') + '">' + srStats.overdue + '</span></div>' +
+    '<div class="overview-row"><span class="lbl">Completed this week</span><span class="val">' + srStats.completedThisWeek + '</span></div>' +
+    '<div style="margin-top:8px;"><button class="btn primary" style="width:100%;justify-content:center;" data-overview-goto="view-study">Open Study</button></div>';
+  grid.appendChild(c2);
+
+  // Card 3: Health snapshot
+  const c3 = document.createElement('div');
+  c3.className = 'overview-card';
+  c3.innerHTML =
+    '<h3>Health Snapshot</h3>' +
+    '<div class="overview-row"><span class="lbl">Weight</span><span class="val">' + (health.latestWeight ? health.latestWeight + ' kg' : '—') + '</span></div>' +
+    '<div class="overview-row"><span class="lbl">Meals today</span><span class="val">' + health.mealsToday + '</span></div>' +
+    '<div class="overview-row"><span class="lbl">Sleep last night</span><span class="val">' + (health.sleepDuration !== null ? health.sleepDuration.toFixed(1) + ' h' : '—') + '</span></div>' +
+    '<div class="overview-row"><span class="lbl">Water today</span><span class="val">' + health.waterToday + '</span></div>' +
+    '<div class="overview-row"><span class="lbl">Workout today</span><span class="val">' + (health.workoutToday ? '✅ Done' : '❌ Not yet') + '</span></div>';
+  grid.appendChild(c3);
+
+  // Card 4: Weekly summary
+  const c4 = document.createElement('div');
+  c4.className = 'overview-card';
+  c4.innerHTML =
+    '<h3>This Week</h3>' +
+    '<div class="overview-row"><span class="lbl">Habits</span><span class="val">' + weekPct + '%</span></div>' +
+    '<div class="overview-progress"><span style="width:' + weekPct + '%"></span></div>' +
+    '<div class="overview-row" style="margin-top:6px;"><span class="lbl">Deen</span><span class="val">' + weekDeenPct + '%</span></div>' +
+    '<div class="overview-progress blue"><span style="width:' + weekDeenPct + '%"></span></div>' +
+    '<div class="overview-row" style="margin-top:6px;"><span class="lbl">Study reviews</span><span class="val">' + weekSrPct + '%</span></div>' +
+    '<div class="overview-progress" style="background:#EDF2F9;"><span style="width:' + weekSrPct + '%;background:linear-gradient(90deg,#D99B2B,#EBB54E);"></span></div>';
+  grid.appendChild(c4);
+
+  // Quick actions
+  const actions = $('#overviewActions');
+  actions.innerHTML = '';
+  [
+    { label:'Add study topic', icon:'📚', action: function(){ showView('view-study'); setTimeout(function(){ $('#srName').focus(); }, 200); } },
+    { label:'Log meal', icon:'🍽️', action: function(){ showView('view-health'); setTimeout(function(){ $('#mealFood').focus(); }, 200); } },
+    { label:'Record weight', icon:'⚖️', action: function(){ showView('view-health'); setTimeout(function(){ $('#bwKg').focus(); }, 200); } },
+    { label:'Open Habits', icon:'✅', action: function(){ showView('view-habits'); } },
+    { label:'Open Deen', icon:'🕌', action: function(){ showView('view-deen'); } }
+  ].forEach(function(a){
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.innerHTML = '<span>' + a.icon + '</span> ' + a.label;
+    b.addEventListener('click', a.action);
+    actions.appendChild(b);
+  });
+
+  // Bind goto buttons
+  grid.querySelectorAll('[data-overview-goto]').forEach(function(btn){
+    btn.addEventListener('click', function(){ showView(btn.getAttribute('data-overview-goto')); });
+  });
+}
+
+function getHealthSnapshot(){
+  const today = toISODate(new Date());
+  const tIdx = todayIndex();
+  const weekStart = toISODate(startOfWeek(new Date()));
+
+  // Latest weight
+  let latestWeight = null;
+  if (state.healthWeights.length){
+    const sorted = state.healthWeights.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+    latestWeight = sorted[0].weight;
+  }
+
+  // Meals today
+  const mealsToday = state.healthMeals.filter(function(m){ return m.date === today; }).length;
+
+  // Sleep & water & workout
+  const ww = getWellnessWeek(weekStart);
+  const day = ww[tIdx];
+  let sleepDuration = null;
+  if (day.sleep && day.wake){
+    sleepDuration = calcSleepDuration(day.sleep, day.wake);
+  }
+  const waterVal = day.water ? Number(day.water) : 0;
+  const waterUnit = day.unit || 'ml';
+  const waterL = waterUnit === 'ml' ? waterVal / 1000 : waterVal;
+  const waterToday = waterL.toFixed(2) + ' L';
+
+  const workoutToday = !!day.workout;
+
+  return { latestWeight: latestWeight, mealsToday: mealsToday, sleepDuration: sleepDuration, waterToday: waterToday, workoutToday: workoutToday };
+}
+
+function computeWeekHabitPct(weekStartISO){
+  const hw = getHabitWeek(weekStartISO);
+  let done = 0, total = 0;
+  hw.items.forEach(function(item){
+    const checks = hw.checks[item.id] || [];
+    const days = item.days || [true,true,true,true,true,true,true];
+    days.forEach(function(active, d){
+      if (active){ total++; if (checks[d]) done++; }
+    });
+  });
+  return total ? Math.round(done / total * 100) : 0;
+}
+function computeWeekDeenPct(weekStartISO){
+  const dw = getDeenWeek(weekStartISO);
+  let done = 0, total = 0;
+  dw.items.forEach(function(item){
+    const checks = dw.checks[item.id] || [];
+    const days = item.days || [true,true,true,true,true,true,true];
+    days.forEach(function(active, d){
+      if (active){ total++; if (checks[d]) done++; }
+    });
+  });
+  return total ? Math.round(done / total * 100) : 0;
+}
+function computeWeekSRPct(weekStartISO){
+  const weekEnd = addDaysISO(weekStartISO, 6);
+  let total = 0, completed = 0;
+  state.spacedRep.forEach(function(item){
+    if (item.completed) return;
+    SR_STAGES.forEach(function(stage){
+      const st = item.stages[stage.key];
+      if (!st) return;
+      if (st.done) return;
+      if (st.due && st.due >= weekStartISO && st.due <= weekEnd){
+        total++;
+        if (st.done) completed++;
+      }
+    });
+  });
+  return total ? Math.round(completed / total * 100) : 0;
+}
+
+/* ============================================================
+   8. SPACED REPETITION (Adaptive)
+   ============================================================ */
+function getSRStats(){
+  const today = toISODate(new Date());
+  const weekStart = toISODate(startOfWeek(new Date()));
+  const weekEnd = addDaysISO(weekStart, 6);
+
+  let dueToday = 0, overdue = 0, completedThisWeek = 0;
+
+  state.spacedRep.forEach(function(item){
+    if (item.completed) return;
+    SR_STAGES.forEach(function(stage){
+      const st = item.stages[stage.key];
+      if (!st || st.done) return;
+      const due = st.due;
+      if (!due) return;
+      if (due < today) overdue++;
+      if (due === today) dueToday++;
+      // completed this week: check if any stage completed in this week
+    });
+    // Count completed stages this week
+    SR_STAGES.forEach(function(stage){
+      const st = item.stages[stage.key];
+      if (st && st.done && st.completedDate && st.completedDate >= weekStart && st.completedDate <= weekEnd){
+        completedThisWeek++;
+      }
+    });
+  });
+
+  return { dueToday: dueToday, overdue: overdue, completedThisWeek: completedThisWeek };
+}
+
+function recomputeSRDates(item){
+  // After a stage is completed, compute the next stage due date from actual completion date
+  let lastCompletedDate = item.initialDate;
+  for (let i = 0; i < SR_STAGES.length; i++){
+    const stage = SR_STAGES[i];
+    const st = item.stages[stage.key];
+    if (st && st.done && st.completedDate){
+      lastCompletedDate = st.completedDate;
+    } else if (st && !st.done){
+      // This stage is pending; due should be lastCompletedDate + offset
+      // But only if previous stages are completed
+      let prevAllDone = true;
+      for (let j = 0; j < i; j++){
+        const prev = item.stages[SR_STAGES[j].key];
+        if (!prev || !prev.done){ prevAllDone = false; break; }
+      }
+      if (prevAllDone){
+        st.due = addDaysISO(lastCompletedDate, stage.offset);
+      }
+    }
+  }
+}
+
+function renderStudyPlan(){
+  const list = $('#srList');
+  if (!list) return;
+  const subjectSelect = $('#srSubject');
+  if (subjectSelect){
+    subjectSelect.innerHTML = state.subjects.map(function(s){
+      return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
+    }).join('');
+  }
+
+  const filter = window._srFilter || 'all';
+  const today = toISODate(new Date());
+  const weekStart = toISODate(startOfWeek(new Date()));
+  const weekEnd = addDaysISO(weekStart, 6);
+
+  let items = state.spacedRep.slice();
+
+  // Sort: overdue first, then due today, then by date
+  items.sort(function(a, b){
+    const aStat = getNextDue(a);
+    const bStat = getNextDue(b);
+    if (!aStat && !bStat) return 0;
+    if (!aStat) return 1;
+    if (!bStat) return -1;
+    return aStat.due.localeCompare(bStat.due);
+  });
+
+  if (filter === 'today'){
+    items = items.filter(function(item){
+      const nd = getNextDue(item);
+      return nd && nd.due === today;
+    });
+  } else if (filter === 'week'){
+    items = items.filter(function(item){
+      const nd = getNextDue(item);
+      return nd && nd.due >= weekStart && nd.due <= weekEnd;
+    });
+  } else if (filter === 'overdue'){
+    items = items.filter(function(item){
+      const nd = getNextDue(item);
+      return nd && nd.due < today;
+    });
+  }
+
+  // Update filter button states
+  $$('[data-srfilter]').forEach(function(btn){
+    btn.classList.toggle('primary', btn.getAttribute('data-srfilter') === filter);
+  });
+
+  // Due hint
+  const stats = getSRStats();
+  $('#srDueHint').textContent = stats.dueToday + ' due today · ' + stats.overdue + ' overdue';
+
+  if (!items.length){
+    list.innerHTML = '<div class="empty-state">No study topics match this filter.</div>';
+    return;
+  }
+
+  let html = '';
+  items.forEach(function(item){
+    const nd = getNextDue(item);
+    let statusClass = 'planned';
+    let statusText = '—';
+    let dateText = '—';
+    let isOverdue = false;
+
+    if (item.completed){
+      statusClass = 'completed';
+      statusText = 'Completed';
+      dateText = item.completedDate || '';
+    } else if (nd){
+      dateText = nd.due;
+      if (nd.due < today){ statusClass = 'overdue'; statusText = 'Overdue'; isOverdue = true; }
+      else if (nd.due === today){ statusClass = 'due'; statusText = 'Due'; }
+      else { statusClass = 'planned'; statusText = 'Planned'; }
+    }
+
+    const stageLabel = nd ? nd.stage.label : '';
+
+    html += '<div class="sr-row' + (item.completed ? ' done' : '') + '">';
+    html += '<input type="checkbox" class="sr-cb" data-srcheck="' + esc(item.id) + '" ' + (item.completed ? 'checked disabled' : '') + ' aria-label="Complete next stage">';
+    html += '<span class="sr-name">' + esc(item.name) + '</span>';
+    html += '<span class="sr-subj">' + esc(item.subject) + '</span>';
+    if (stageLabel) html += '<span class="sr-status ' + statusClass + '">' + stageLabel + '</span>';
+    html += '<span class="sr-date' + (isOverdue ? ' overdue' : '') + '">' + esc(dateText) + '</span>';
+    if (!item.completed) {
+      html += '<button class="icon-btn" data-srdel="' + esc(item.id) + '" aria-label="Delete" title="Delete">&times;</button>';
+    }
+    html += '</div>';
+  });
+
+  list.innerHTML = html;
+
+  // Bind checkbox clicks
+  list.querySelectorAll('[data-srcheck]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      if (!cb.checked) return;
+      const id = cb.getAttribute('data-srcheck');
+      const item = state.spacedRep.find(function(x){ return x.id === id; });
+      if (!item || item.completed) return;
+
+      // Find first pending stage
+      let stageToComplete = null;
+      for (let i = 0; i < SR_STAGES.length; i++){
+        const st = item.stages[SR_STAGES[i].key];
+        if (!st || !st.done){
+          stageToComplete = SR_STAGES[i];
+          break;
+        }
+      }
+      if (!stageToComplete) return;
+
+      const key = stageToComplete.key;
+      if (!item.stages[key]) item.stages[key] = { done: false, due: null, completedDate: null };
+      item.stages[key].done = true;
+      item.stages[key].completedDate = toISODate(new Date());
+
+      // Check if D30 completed → mark topic completed
+      if (key === 'd30'){
+        item.completed = true;
+        item.completedDate = toISODate(new Date());
+      } else {
+        // Recompute next due dates from actual completion date
+        recomputeSRDates(item);
+      }
+
+      save();
+      renderStudyPlan();
+      renderOverview();
+      toast('Review completed! Next date calculated.');
+    });
+  });
+
+  // Bind delete buttons
+  list.querySelectorAll('[data-srdel]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const id = btn.getAttribute('data-srdel');
+      if (!confirm('Delete this study topic?')) return;
+      state.spacedRep = state.spacedRep.filter(function(x){ return x.id !== id; });
+      save(); renderStudyPlan(); renderOverview();
+    });
+  });
+}
+
+function getNextDue(item){
+  if (item.completed) return null;
+  for (let i = 0; i < SR_STAGES.length; i++){
+    const stage = SR_STAGES[i];
+    const st = item.stages[stage.key];
+    if (!st || !st.done){
+      // Check previous stages all done
+      let prevAllDone = true;
+      for (let j = 0; j < i; j++){
+        const prev = item.stages[SR_STAGES[j].key];
+        if (!prev || !prev.done){ prevAllDone = false; break; }
+      }
+      if (prevAllDone){
+        return { stage: stage, due: st ? st.due : item.initialDate };
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
+// Filter buttons
+$$('[data-srfilter]').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    window._srFilter = btn.getAttribute('data-srfilter');
+    renderStudyPlan();
+  });
+});
+
+// Add form
+$('#srAddForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const subject = $('#srSubject').value;
+  const name = $('#srName').value.trim();
+  const initialDate = $('#srInitialDate').value;
+  if (!name || !initialDate) return;
+
+  const item = {
+    id: uid(),
+    subject: subject,
+    name: name,
+    initialDate: initialDate,
+    stages: {},
+    completed: false,
+    completedDate: null
+  };
+  // Initialize D0 as not done, due on initialDate
+  item.stages.d0 = { done: false, due: initialDate, completedDate: null };
+  SR_STAGES.slice(1).forEach(function(stage){
+    item.stages[stage.key] = { done: false, due: null, completedDate: null };
+  });
+
+  state.spacedRep.push(item);
+  save();
+  $('#srName').value = '';
+  renderStudyPlan();
+  renderOverview();
+  toast('Study topic added.');
+});
+
+/* ============================================================
+   9. HEALTH — Weight, Meals, Sleep/Water/Workout
+   ============================================================ */
+function renderHealthDash(){
+  const today = toISODate(new Date());
+  const tIdx = todayIndex();
+  const weekStart = toISODate(startOfWeek(new Date()));
+  const ww = getWellnessWeek(weekStart);
+  const day = ww[tIdx];
+
+  $('#healthTodayLabel').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric' });
+
+  let latestWeight = '—';
+  if (state.healthWeights.length){
+    const sorted = state.healthWeights.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+    latestWeight = sorted[0].weight + ' kg';
+  }
+
+  const mealsToday = state.healthMeals.filter(function(m){ return m.date === today; }).length;
+
+  let sleepDur = '—';
+  if (day.sleep && day.wake){
+    const d = calcSleepDuration(day.sleep, day.wake);
+    if (d !== null) sleepDur = d.toFixed(1) + ' h';
+  }
+
+  const waterVal = day.water ? Number(day.water) : 0;
+  const waterUnit = day.unit || 'ml';
+  const waterL = waterUnit === 'ml' ? waterVal / 1000 : waterVal;
+  const waterStr = waterL.toFixed(2) + ' L';
+
+  const workoutStr = day.workout ? '✅ Done' : '❌ Not yet';
+
+  $('#healthDash').innerHTML =
+    '<div class="hd-card"><div class="hd-lbl">Weight</div><div class="hd-val">' + latestWeight + '</div><div class="hd-sub">Latest record</div></div>' +
+    '<div class="hd-card"><div class="hd-lbl">Meals</div><div class="hd-val">' + mealsToday + '</div><div class="hd-sub">Today</div></div>' +
+    '<div class="hd-card"><div class="hd-lbl">Sleep</div><div class="hd-val">' + sleepDur + '</div><div class="hd-sub">Last night</div></div>' +
+    '<div class="hd-card"><div class="hd-lbl">Water</div><div class="hd-val">' + waterStr + '</div><div class="hd-sub">Today</div></div>' +
+    '<div class="hd-card"><div class="hd-lbl">Workout</div><div class="hd-val">' + workoutStr + '</div><div class="hd-sub">Today</div></div>';
+}
+
+/* ---- Weight ---- */
+function renderBodyweight(){
+  const sorted = state.healthWeights.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+  const chartData = sorted.slice(0, 14).reverse();
+
+  const chart = $('#bwChart');
+  if (chartData.length){
+    const maxW = Math.max.apply(null, chartData.map(function(w){ return w.weight; }));
+    const minW = Math.min.apply(null, chartData.map(function(w){ return w.weight; }));
+    const range = maxW - minW || 1;
+    chart.innerHTML = chartData.map(function(w){
+      const h = Math.round(((w.weight - minW) / range) * 80) + 10;
+      return '<div class="bw-bar-col">' +
+        '<span class="bw-bar-lbl" style="font-size:7px;">' + w.weight.toFixed(1) + '</span>' +
+        '<div class="bw-bar-track" style="height:80px;"><div class="bw-bar-fill" style="height:' + h + 'px;"></div></div>' +
+        '<span class="bw-bar-lbl">' + fmtMonthDay(isoToDate(w.date)) + '</span>' +
+      '</div>';
+    }).join('');
+  } else {
+    chart.innerHTML = '<div class="empty-state" style="width:100%;">No weight records yet.</div>';
+  }
+
+  // 7-day average
+  const cutoff = addDaysISO(toISODate(new Date()), -7);
+  const recent = state.healthWeights.filter(function(w){ return w.date >= cutoff; });
+  if (recent.length){
+    const avg = recent.reduce(function(s, w){ return s + w.weight; }, 0) / recent.length;
+    $('#bw7Avg').textContent = '7-day avg: ' + avg.toFixed(1) + ' kg';
+  } else {
+    $('#bw7Avg').textContent = '—';
+  }
+
+  $('#bwBody').innerHTML = sorted.slice(0, 20).map(function(w){
+    return '<tr><td>' + esc(w.date) + '</td><td>' + esc(w.time || '—') + '</td><td class="bw-num">' + w.weight.toFixed(1) + ' kg</td><td>' + esc(w.notes || '') + '</td>' +
+      '<td><button class="icon-btn" data-delweight="' + esc(w.id) + '" aria-label="Delete">&times;</button></td></tr>';
+  }).join('') || '<tr><td colspan="5" class="empty-state">No records.</td></tr>';
+
+  $('#bwBody').querySelectorAll('[data-delweight]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (!confirm('Delete this weight record?')) return;
+      state.healthWeights = state.healthWeights.filter(function(x){ return x.id !== btn.getAttribute('data-delweight'); });
+      save(); renderBodyweight(); renderHealthDash(); renderWeeklyHealth();
+    });
+  });
+}
+
+$('#bwForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const weight = parseFloat($('#bwKg').value);
+  const date = $('#bwDate').value;
+  const time = $('#bwTime').value;
+  const notes = $('#bwNotes').value.trim();
+  if (!weight || !date || !time) return;
+  state.healthWeights.push({ id: uid(), weight: weight, date: date, time: time, notes: notes });
+  save();
+  $('#bwKg').value = '';
+  $('#bwNotes').value = '';
+  renderBodyweight(); renderHealthDash(); renderWeeklyHealth();
+  toast('Weight recorded.');
+});
+
+/* ---- Meals (simplified) ---- */
+function renderMeals(){
+  const today = toISODate(new Date());
+  const meals = state.healthMeals.slice().sort(function(a,b){
+    const d = b.date.localeCompare(a.date);
+    if (d !== 0) return d;
+    return (b.time || '').localeCompare(a.time || '');
+  });
+
+  const todayMeals = meals.filter(function(m){ return m.date === today; });
+  $('#mealTodayCount').textContent = todayMeals.length + ' today';
+
+  // Group by date
+  const groups = {};
+  meals.forEach(function(m){
+    if (!groups[m.date]) groups[m.date] = [];
+    groups[m.date].push(m);
+  });
+
+  const sortedDates = Object.keys(groups).sort().reverse().slice(0, 14);
+  let html = '';
+  sortedDates.forEach(function(date){
+    const dayMeals = groups[date];
+    html += '<div class="meal-group">';
+    html += '<div class="meal-group-head"><span>' + esc(date) + '</span><span>' + dayMeals.length + ' meal' + (dayMeals.length !== 1 ? 's' : '') + '</span></div>';
+    dayMeals.forEach(function(m){
+      html += '<div class="meal-row">';
+      html += '<span class="meal-time">' + esc(m.time || '—') + '</span>';
+      html += '<div class="meal-body"><div class="meal-title">' + esc(m.food) + '</div></div>';
+      html += '<button class="icon-btn" data-delmeal="' + esc(m.id) + '" aria-label="Delete">&times;</button>';
+      html += '</div>';
+    });
+    html += '</div>';
+  });
+
+  $('#mealList').innerHTML = html || '<div class="empty-state">No meals logged yet.</div>';
+
+  $('#mealList').querySelectorAll('[data-delmeal]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (!confirm('Delete this meal?')) return;
+      state.healthMeals = state.healthMeals.filter(function(x){ return x.id !== btn.getAttribute('data-delmeal'); });
+      save(); renderMeals(); renderHealthDash(); renderWeeklyHealth();
+    });
+  });
+}
+
+$('#mealForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const date = $('#mealDate').value;
+  const time = $('#mealTime').value;
+  const food = $('#mealFood').value.trim();
+  if (!date || !time || !food) return;
+  state.healthMeals.push({ id: uid(), date: date, time: time, food: food });
+  save();
+  $('#mealFood').value = '';
+  renderMeals(); renderHealthDash(); renderWeeklyHealth();
+  toast('Meal logged.');
+});
+
+/* ---- Sleep, Water, Workout ---- */
+function renderSleepWater(){
+  const ws = getWeekStart('habit');
+  const wk = toISODate(ws);
+  const ww = getWellnessWeek(wk);
+  const tIdx = todayIndex();
+  const current = isCurrentWeek('habit');
+
+  const tbody = $('#swBody');
+  let html = '';
+  let totalSleep = 0, sleepCount = 0;
+  let totalWater = 0;
+
+  for (let d = 0; d < 7; d++){
+    const dt = addDays(ws, d);
+    const day = ww[d];
+    const isToday = current && d === tIdx;
+    const dur = (day.sleep && day.wake) ? calcSleepDuration(day.sleep, day.wake) : null;
+    if (dur !== null){ totalSleep += dur; sleepCount++; }
+    const waterVal = day.water ? Number(day.water) : 0;
+    const waterUnit = day.unit || 'ml';
+    const waterL = waterUnit === 'ml' ? waterVal / 1000 : waterVal;
+    totalWater += waterL;
+
+    html += '<tr' + (isToday ? ' class="is-today-row"' : '') + '>';
+    html += '<td>' + DAYS[d] + ' <span style="color:var(--muted-2);font-size:9px;">' + dt.getDate() + '</span></td>';
+    html += '<td><input type="time" class="sw-time" data-swfield="sleep" data-day="' + d + '" value="' + esc(day.sleep || '') + '"></td>';
+    html += '<td><input type="time" class="sw-time" data-swfield="wake" data-day="' + d + '" value="' + esc(day.wake || '') + '"></td>';
+    html += '<td><span class="sw-dur' + (dur === null ? ' muted' : '') + '">' + (dur !== null ? dur.toFixed(1) + ' h' : '—') + '</span></td>';
+    html += '<td><div class="water-cell"><input type="number" class="water-amt" data-swfield="water" data-day="' + d + '" min="0" step="50" value="' + (day.water || '') + '"><select class="water-unit" data-swfield="unit" data-day="' + d + '"><option value="ml"' + (waterUnit === 'ml' ? ' selected' : '') + '>ml</option><option value="L"' + (waterUnit === 'L' ? ' selected' : '') + '>L</option></select></div></td>';
+    html += '<td style="text-align:center;"><input type="checkbox" data-swfield="workout" data-day="' + d + '"' + (day.workout ? ' checked' : '') + ' aria-label="Workout on ' + DAYS[d] + '"></td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+
+  // Summary
+  const sleepGoal = state.settings.sleepGoal || 7;
+  const waterGoal = state.settings.waterGoal || 2.5;
+  const avgSleep = sleepCount ? (totalSleep / sleepCount).toFixed(1) : '—';
+  const avgWater = (totalWater / 7).toFixed(2);
+
+  $('#swSummary').innerHTML =
+    '<span class="sw-pill">😴 Avg sleep <span>' + avgSleep + ' h (goal ' + sleepGoal + ')</span></span>' +
+    '<span class="sw-pill">💧 Avg water <span>' + avgWater + ' L (goal ' + waterGoal + ')</span></span>' +
+    '<span class="sw-pill">🏋️ Workouts <span>' + ww.filter(function(d){ return d.workout; }).length + ' / 7</span></span>';
+
+  // Bind change events
+  tbody.querySelectorAll('[data-swfield]').forEach(function(el){
+    el.addEventListener('change', function(){
+      const field = el.getAttribute('data-swfield');
+      const day = Number(el.getAttribute('data-day'));
+      const wk2 = toISODate(getWeekStart('habit'));
+      const ww2 = getWellnessWeek(wk2);
+      if (field === 'sleep') ww2[day].sleep = el.value;
+      else if (field === 'wake') ww2[day].wake = el.value;
+      else if (field === 'water') ww2[day].water = el.value;
+      else if (field === 'unit') ww2[day].unit = el.value;
+      else if (field === 'workout') ww2[day].workout = el.checked;
+      save();
+      renderSleepWater();
+      renderHealthDash();
+      renderWeeklyHealth();
+      renderOverview();
+    });
+  });
+}
+
+/* ---- Weekly Health Summary ---- */
+function renderWeeklyHealth(){
+  const ws = getWeekStart('habit');
+  const wk = toISODate(ws);
+  const ww = getWellnessWeek(wk);
+  const tIdx = todayIndex();
+  const current = isCurrentWeek('habit');
+
+  $('#whrWeekLabel').textContent = (current ? 'This week · ' : '') + weekLabelStr(ws);
+
+  let totalSleep = 0, sleepCount = 0;
+  let totalWater = 0;
+  let workouts = 0;
+
+  ww.forEach(function(day){
+    if (day.sleep && day.wake){
+      const d = calcSleepDuration(day.sleep, day.wake);
+      if (d !== null){ totalSleep += d; sleepCount++; }
+    }
+    const waterVal = day.water ? Number(day.water) : 0;
+    const waterUnit = day.unit || 'ml';
+    totalWater += waterUnit === 'ml' ? waterVal / 1000 : waterVal;
+    if (day.workout) workouts++;
+  });
+
+  const avgSleep = sleepCount ? (totalSleep / sleepCount).toFixed(1) : '—';
+  const avgWater = (totalWater / 7).toFixed(2);
+
+  $('#weeklyHealthStats').innerHTML =
+    '<div class="stat-box"><div class="s-lbl">Avg Sleep</div><div class="s-val">' + avgSleep + ' h</div><div class="s-sub">per night</div></div>' +
+    '<div class="stat-box"><div class="s-lbl">Avg Water</div><div class="s-val">' + avgWater + ' L</div><div class="s-sub">per day</div></div>' +
+    '<div class="stat-box"><div class="s-lbl">Workouts</div><div class="s-val">' + workouts + ' / 7</div><div class="s-sub">days</div></div>' +
+    '<div class="stat-box"><div class="s-lbl">Meals Logged</div><div class="s-val">' + state.healthMeals.filter(function(m){ return m.date >= toISODate(ws) && m.date <= toISODate(addDays(ws, 6)); }).length + '</div><div class="s-sub">this week</div></div>';
+}
+
+function weekLabelStr(ws){
+  const end = addDays(ws, 6);
+  return fmtMonthDay(ws) + ' – ' + fmtMonthDay(end) + ' ' + end.getFullYear();
+}
+
+/* ============================================================
+   10. ANALYSIS
+   ============================================================ */
+function renderAnalysis(){
+  const ws = getWeekStart('habit');
+  const wk = toISODate(ws);
+  const tIdx = todayIndex();
+  const current = isCurrentWeek('habit');
+
+  // Habit bars
+  const hw = getHabitWeek(wk);
+  let barsHtml = '';
+  for (let d = 0; d < 7; d++){
+    let done = 0, total = 0;
+    hw.items.forEach(function(item){
+      const checks = hw.checks[item.id] || [];
+      const days = item.days || [true,true,true,true,true,true,true];
+      if (days[d]){ total++; if (checks[d]) done++; }
+    });
+    const pct = total ? Math.round(done / total * 100) : 0;
+    barsHtml += '<div class="cbar-col">' +
+      '<span class="cbar-val">' + pct + '%</span>' +
+      '<div class="cbar-track"><div class="cbar-fill green" style="height:' + pct + '%;"></div></div>' +
+      '<span class="cbar-lbl">' + DAYS[d].charAt(0) + '</span>' +
+    '</div>';
+  }
+  $('#analysisHabitBars').innerHTML = barsHtml;
+
+  // Deen categories
+  const dw = getDeenWeek(wk);
+  const groups = {};
+  dw.items.forEach(function(item){
+    const g = item.group || 'Other';
+    if (!groups[g]) groups[g] = { done: 0, total: 0 };
+    const checks = dw.checks[item.id] || [];
+    const days = item.days || [true,true,true,true,true,true,true];
+    days.forEach(function(active, d){
+      if (active){ groups[g].total++; if (checks[d]) groups[g].done++; }
+    });
+  });
+
+  let deenHtml = '';
+  Object.keys(groups).forEach(function(g){
+    const pct = groups[g].total ? Math.round(groups[g].done / groups[g].total * 100) : 0;
+    deenHtml += '<div class="cat-row"><div class="cat-row-top"><span>' + esc(g) + '</span><span>' + pct + '%</span></div>' +
+      '<div class="bar" style="height:5px;"><span style="width:' + pct + '%;display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3E9B6E,#4FB88A);"></span></div></div>';
+  });
+  $('#analysisDeenCats').innerHTML = deenHtml || '<div class="empty-state">No deen data.</div>';
+
+  // Study review status
+  let totalSR = state.spacedRep.length;
+  let completedSR = state.spacedRep.filter(function(x){ return x.completed; }).length;
+  let pendingSR = totalSR - completedSR;
+  let overdueSR = 0;
+  state.spacedRep.forEach(function(item){
+    if (item.completed) return;
+    const nd = getNextDue(item);
+    if (nd && nd.due < toISODate(new Date())) overdueSR++;
+  });
+
+  $('#analysisStudyCats').innerHTML =
+    '<div class="cat-row"><div class="cat-row-top"><span>Completed</span><span>' + completedSR + ' / ' + totalSR + '</span></div></div>' +
+    '<div class="cat-row"><div class="cat-row-top"><span>Pending</span><span>' + pendingSR + '</span></div></div>' +
+    '<div class="cat-row"><div class="cat-row-top"><span>Overdue</span><span style="color:var(--coral);">' + overdueSR + '</span></div></div>';
+
+  // Analysis cards
+  const weekPct = computeWeekHabitPct(wk);
+  const weekDeenPct = computeWeekDeenPct(wk);
+  const srPct = computeWeekSRPct(wk);
+  const workouts = getWellnessWeek(wk).filter(function(d){ return d.workout; }).length;
+
+  $('#analysisCards').innerHTML =
+    '<div class="stat-box"><div class="s-lbl">Habits this week</div><div class="s-val">' + weekPct + '%</div><div class="s-sub">completion</div></div>' +
+    '<div class="stat-box"><div class="s-lbl">Deen this week</div><div class="s-val">' + weekDeenPct + '%</div><div class="s-sub">completion</div></div>' +
+    '<div class="stat-box"><div class="s-lbl">Study reviews</div><div class="s-val">' + srPct + '%</div><div class="s-sub">completed on time</div></div>' +
+    '<div class="stat-box"><div class="s-lbl">Workouts</div><div class="s-val">' + workouts + ' / 7</div><div class="s-sub">this week</div></div>';
+}
+
+/* ============================================================
+   11. STREAKS
+   ============================================================ */
+let streakFilter = 'all';
+
+function renderStreaks(){
+  $$('[data-streakfilter]').forEach(function(btn){
+    btn.classList.toggle('primary', btn.getAttribute('data-streakfilter') === streakFilter);
+  });
+
+  const ws = getWeekStart('habit');
+  const wk = toISODate(ws);
+  const tIdx = todayIndex();
+  const today = toISODate(new Date());
+
+  const items = [];
+
+  // Habit streaks
+  if (streakFilter === 'all' || streakFilter === 'habit'){
+    const hw = getHabitWeek(wk);
+    hw.items.forEach(function(item){
+      const checks = hw.checks[item.id] || [];
+      let current = 0;
+      for (let d = tIdx; d >= 0; d--){
+        if (checks[d]) current++;
+        else break;
+      }
+      let best = 0, run = 0;
+      checks.forEach(function(c){ if (c){ run++; if (run > best) best = run; } else run = 0; });
+      items.push({ name: item.name, type: 'habit', current: current, best: Math.max(best, current) });
+    });
+  }
+
+  // Quit streaks
+  if (streakFilter === 'all' || streakFilter === 'quit'){
+    state.quitHabits.forEach(function(item){
+      const qw = getQuitWeek(wk);
+      if (!Array.isArray(qw.checks[item.id])) qw.checks[item.id] = [false,false,false,false,false,false,false];
+      const checks = qw.checks[item.id];
+      const days = item.days || [true,true,true,true,true,true,true];
+      const cur = computeQuitCurrentStreakAcrossWeeks(item, wk);
+      const best = Math.max(computeQuitBestStreakAcrossWeeks(item, wk), computeQuitStreak(checks, days).best, cur);
+      items.push({ name: item.name, type: 'quit', current: cur, best: best });
+    });
+  }
+
+  // Deen streaks
+  if (streakFilter === 'all' || streakFilter === 'deen'){
+    const dw = getDeenWeek(wk);
+    dw.items.forEach(function(item){
+      const checks = dw.checks[item.id] || [];
+      let current = 0;
+      for (let d = tIdx; d >= 0; d--){
+        if (checks[d]) current++;
+        else break;
+      }
+      let best = 0, run = 0;
+      checks.forEach(function(c){ if (c){ run++; if (run > best) best = run; } else run = 0; });
+      items.push({ name: item.name, type: 'deen', current: current, best: Math.max(best, current) });
+    });
+  }
+
+  const list = $('#streakList');
+  if (!items.length){
+    list.innerHTML = '<div class="empty-state">No streaks yet for this filter.</div>';
+    return;
+  }
+
+  list.innerHTML = items.map(function(it){
+    const badgeClass = it.type === 'habit' ? 'habit' : (it.type === 'quit' ? 'quit' : 'deen');
+    const badgeLabel = it.type === 'habit' ? 'Habit' : (it.type === 'quit' ? 'Quit' : 'Deen');
+    return '<div class="streak-row">' +
+      '<span class="streak-fire">' + (it.current >= 3 ? '🔥' : '') + '</span>' +
+      '<span class="streak-name">' + esc(it.name) + '</span>' +
+      '<span class="streak-badge ' + badgeClass + '">' + badgeLabel + '</span>' +
+      '<div class="streak-meta">' +
+        '<span class="streak-count">' + it.current + ' day' + (it.current !== 1 ? 's' : '') + '</span>' +
+        '<span class="streak-best">best ' + it.best + '</span>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+$$('[data-streakfilter]').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    streakFilter = btn.getAttribute('data-streakfilter');
+    renderStreaks();
+  });
+});
+
+/* ============================================================
+   12. SETTINGS
+   ============================================================ */
+function renderSettings(){
+  $('#setSleepGoal').value = state.settings.sleepGoal || 7;
+  $('#setWaterGoal').value = state.settings.waterGoal || 2.5;
+  $('#subjectsList').textContent = state.subjects.join(', ');
+}
+
+$('#setSleepGoal').addEventListener('change', function(){
+  const v = parseFloat(this.value);
+  if (!isNaN(v) && v >= 3 && v <= 14){ state.settings.sleepGoal = v; save(); }
+});
+$('#setWaterGoal').addEventListener('change', function(){
+  const v = parseFloat(this.value);
+  if (!isNaN(v) && v >= 0.5 && v <= 10){ state.settings.waterGoal = v; save(); }
+});
+
+$('#addSubjectBtn').addEventListener('click', function(){
+  const val = $('#newSubjectInput').value.trim();
+  if (!val) return;
+  if (state.subjects.indexOf(val) !== -1){ toast('Subject already exists.'); return; }
+  state.subjects.push(val);
+  save(); renderSettings(); renderStudyPlan();
+  $('#newSubjectInput').value = '';
+  toast('Subject added.');
+});
+
+$('#exportDataBtn').addEventListener('click', function(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'stos-backup-' + toISODate(new Date()) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Data exported.');
+});
+
+$('#importDataInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
+      if (!confirm('Replace all current data with the imported backup?')) return;
+      state = normalizeState(parsed);
+      save();
+      renderOverview(); renderTracker('habit'); renderQuitHabits(); renderTracker('deen');
+      renderStudyPlan(); renderHealthDash(); renderBodyweight(); renderMeals();
+      renderSleepWater(); renderWeeklyHealth(); renderSettings();
+      toast('Data imported successfully.');
+    } catch(err){
+      toast('Invalid JSON file.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+$('#resetAllBtn').addEventListener('click', function(){
+  if (!confirm('Reset ALL data? This cannot be undone.')) return;
+  if (!confirm('Are you absolutely sure? All habits, health records, and study topics will be erased.')) return;
+  state = defaultState();
+  save();
+  renderOverview(); renderTracker('habit'); renderQuitHabits(); renderTracker('deen');
+  renderStudyPlan(); renderHealthDash(); renderBodyweight(); renderMeals();
+  renderSleepWater(); renderWeeklyHealth(); renderSettings();
+  toast('All data reset.');
+});
+
+/* ============================================================
+   13. QUICK ACTION FAB
+   ============================================================ */
+$('#fab').addEventListener('click', function(){
+  $('#fabMenu').classList.toggle('open');
+});
+document.addEventListener('click', function(e){
+  if (!e.target.closest('#fab') && !e.target.closest('#fabMenu')){
+    $('#fabMenu').classList.remove('open');
+  }
+});
+
+$$('[data-quick]').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    const action = btn.getAttribute('data-quick');
+    $('#fabMenu').classList.remove('open');
+
+    if (action === 'weight'){
+      showView('view-health');
+      setTimeout(function(){ $('#bwKg').focus(); }, 200);
+    } else if (action === 'meal'){
+      showView('view-health');
+      setTimeout(function(){ $('#mealFood').focus(); }, 200);
+    } else if (action === 'sleep'){
+      showView('view-health');
+      setTimeout(function(){
+        const firstSleep = document.querySelector('[data-swfield="sleep"][data-day="' + todayIndex() + '"]');
+        if (firstSleep) firstSleep.focus();
+      }, 200);
+    } else if (action === 'wake'){
+      showView('view-health');
+      setTimeout(function(){
+        const firstWake = document.querySelector('[data-swfield="wake"][data-day="' + todayIndex() + '"]');
+        if (firstWake) firstWake.focus();
+      }, 200);
+    }
+  });
+});
+
+/* ============================================================
+   14. INIT
+   ============================================================ */
+function init(){
+  state = loadState();
+
+  const todayISO = toISODate(new Date());
+  $('#bwDate').value = todayISO;
+  $('#bwTime').value = pad2(new Date().getHours()) + ':' + pad2(new Date().getMinutes());
+  $('#mealDate').value = todayISO;
+  $('#mealTime').value = pad2(new Date().getHours()) + ':' + pad2(new Date().getMinutes());
+  $('#srInitialDate').value = todayISO;
+
+  showView('view-overview');
+}
+
+init();
+</script>
+</body>
+</html>
