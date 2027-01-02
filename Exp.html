@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<title>Expenses</title>
+<style>
+  :root{
+    --line:#e4e4e4;
+    --line2:#f0f0f0;
+    --muted:#8c8c8c;
+    --ink:#1a1a1a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    font-size:14px;line-height:1.35;color:var(--ink);background:#fff;
+    -webkit-text-size-adjust:100%;
+    overflow-x:hidden;
+  }
+
+  /* ---------- layout ---------- */
+  #view{padding:0 12px 124px;}
+
+  /* ---------- tables ---------- */
+  .tbl{width:100%;border-collapse:collapse;table-layout:fixed;}
+  .tbl th{
+    font-size:11px;font-weight:500;color:var(--muted);text-align:left;
+    text-transform:uppercase;letter-spacing:.04em;
+    padding:12px 6px 7px;border-bottom:1px solid var(--line);
+  }
+  .tbl td{
+    padding:10px 6px;border-bottom:1px solid var(--line2);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-variant-numeric:tabular-nums;
+  }
+  .tbl .c-name{width:auto;}
+  .tbl .c-amt{width:92px;text-align:right;}
+  .tbl .c-date{width:62px;text-align:right;}
+  .tbl .c-plan{width:110px;text-align:right;}
+
+  .tbl.editing .c-amt{width:84px;}
+  .tbl.editing .c-date{width:112px;}
+  .tbl.editing td{padding:6px 4px;}
+
+  .tbl tbody tr[data-id]{cursor:pointer;}
+  .tbl tbody tr.edit{background:#fafafa;}
+
+  .empty{
+    text-align:center;color:var(--muted);font-size:13px;
+    padding:34px 0 !important;border-bottom:1px solid var(--line2);
+  }
+
+  .total{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:12px 6px;font-size:13px;color:var(--muted);
+  }
+  .total b{color:var(--ink);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;}
+
+  /* ---------- inputs ---------- */
+  input,select,button{font-family:inherit;font-size:14px;color:inherit;}
+  input[type=number]{-moz-appearance:textfield;}
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+
+  .field{
+    height:36px;padding:0 8px;border:1px solid var(--line);border-radius:2px;
+    background:#fff;min-width:0;
+  }
+  .field:focus{outline:none;border-color:#9a9a9a;}
+
+  .tbl td input.field,.tbl td select.field{
+    width:100%;height:32px;padding:0 6px;font-size:13px;
+  }
+
+  .btn{
+    height:36px;padding:0 14px;border:1px solid var(--line);border-radius:2px;
+    background:#fff;cursor:pointer;white-space:nowrap;
+  }
+  .btn:active{background:#f4f4f4;}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .btn.primary:active{background:#000;}
+
+  /* ---------- summary tabs ---------- */
+  .tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:2px;}
+  .tabs button{
+    flex:1;height:42px;border:0;background:none;font-size:13px;color:var(--muted);
+    border-bottom:2px solid transparent;cursor:pointer;
+  }
+  .tabs button.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600;}
+
+  /* ---------- month / week navigation ---------- */
+  .navrow{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 0 6px;
+  }
+  .navrow .navbtn{
+    width:38px;height:32px;border:1px solid var(--line);background:#fff;
+    border-radius:2px;font-size:16px;line-height:1;cursor:pointer;color:var(--ink);
+  }
+  .navrow .navbtn:active{background:#f4f4f4;}
+  .navtitle{font-size:14px;font-weight:600;}
+
+  .weeks{display:flex;gap:4px;margin-bottom:8px;}
+  .weeks button{
+    flex:1;height:32px;border:1px solid var(--line);background:#fff;
+    border-radius:2px;font-size:11px;color:var(--muted);cursor:pointer;
+    padding:0 2px;overflow:hidden;white-space:nowrap;
+  }
+  .weeks button.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600;}
+
+  .wkrange{font-size:11px;color:var(--muted);padding:0 6px 8px;}
+
+  /* ---------- bottom bar ---------- */
+  #bottombar{
+    position:fixed;left:0;right:0;bottom:48px;
+    display:flex;align-items:center;gap:6px;
+    padding:8px 12px;background:#fff;border-top:1px solid var(--line);
+    z-index:19;
+  }
+
+  /* ---------- nav ---------- */
+  #nav{
+    position:fixed;left:0;right:0;bottom:0;height:48px;display:flex;
+    background:#fff;border-top:1px solid var(--line);z-index:20;
+  }
+  #nav button{
+    flex:1;border:0;background:transparent;font-size:12px;color:var(--muted);
+    cursor:pointer;padding:0;
+  }
+  #nav button.on{color:var(--ink);font-weight:600;}
+</style>
+</head>
+<body>
+
+<div id="view"></div>
+<div id="bottombar"></div>
+<nav id="nav">
+  <button data-page="today">Today</button>
+  <button data-page="summary">Summary</button>
+  <button data-page="planner">Planner</button>
+</nav>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   STORAGE
+   ========================================================= */
+var K = { tx:'et.tx', names:'et.names', plans:'et.plans' };
+
+function load(k, d){
+  try{
+    var s = localStorage.getItem(k);
+    return s ? JSON.parse(s) : d;
+  }catch(e){ return d; }
+}
+function save(){
+  try{
+    localStorage.setItem(K.tx, JSON.stringify(tx));
+    localStorage.setItem(K.names, JSON.stringify(names));
+    localStorage.setItem(K.plans, JSON.stringify(plans));
+  }catch(e){ /* storage full / blocked */ }
+}
+
+var tx    = load(K.tx, []);
+var names = load(K.names, []);
+var plans = load(K.plans, {});
+
+if(!Array.isArray(tx)) tx = [];
+if(!Array.isArray(names)) names = [];
+if(typeof plans !== 'object' || plans === null) plans = {};
+
+/* =========================================================
+   DATE HELPERS  (all local-time, no UTC surprises)
+   ========================================================= */
+var MON  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var MONF = ['January','February','March','April','May','June',
+            'July','August','September','October','November','December'];
+
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
+function toISO(d){
+  return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+}
+function fromISO(s){
+  var p = String(s).split('-');
+  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+}
+function todayISO(){ return toISO(new Date()); }
+
+function addDays(d, n){
+  var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() + n);
+  return x;
+}
+/* Monday-based week start */
+function mondayOf(d){
+  var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var wd = (x.getDay() + 6) % 7;      // Mon=0 ... Sun=6
+  x.setDate(x.getDate() - wd);
+  return x;
+}
+
+/* All Monday-based weeks that overlap a given month.
+   Returned as ISO strings of each week's Monday. */
+function weeksOfMonth(y, m){
+  var first = new Date(y, m, 1);
+  var last  = new Date(y, m + 1, 0);
+  var mon   = mondayOf(first);
+  var out   = [];
+  while(mon <= last){
+    out.push(toISO(mon));
+    mon = addDays(mon, 7);
+  }
+  return out;
+}
+
+function rangeLabel(a, b){
+  if(a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()){
+    return a.getDate() + ' – ' + b.getDate() + ' ' + MON[b.getMonth()];
+  }
+  return a.getDate() + ' ' + MON[a.getMonth()] + ' – ' +
+         b.getDate() + ' ' + MON[b.getMonth()];
+}
+
+function fmtDate(iso){
+  var d = fromISO(iso);
+  if(!d || isNaN(d.getTime())) return '';
+  var base = d.getDate() + ' ' + MON[d.getMonth()];
+  if(d.getFullYear() !== new Date().getFullYear()){
+    base += ' ' + String(d.getFullYear()).slice(2);
+  }
+  return base;
+}
+
+/* =========================================================
+   MISC HELPERS
+   ========================================================= */
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function fmt(n){
+  n = Number(n) || 0;
+  n = Math.round(n * 100) / 100;
+  if(Number.isInteger(n)) return n.toLocaleString('en-US');
+  return n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function cmpTx(a, b){
+  if(a.date !== b.date) return a.date < b.date ? 1 : -1;   // newest first
+  return (b.ts || 0) - (a.ts || 0);
+}
+
+/* =========================================================
+   STATE
+   ========================================================= */
+var now = new Date();
+
+var state = {
+  page: 'today',
+  editTx: null,
+  editPlan: null,
+
+  lastName: '',
+
+  /* summary */
+  filter: 'today',
+  sWeekKey: toISO(mondayOf(now)),
+  sY: now.getFullYear(),
+  sM: now.getMonth(),
+
+  /* planner */
+  pY: now.getFullYear(),
+  pM: now.getMonth(),
+  pWeekKey: toISO(mondayOf(now))
+};
+
+/* =========================================================
+   TRANSACTION CRUD
+   ========================================================= */
+function addTx(name, amount, date){
+  tx.push({
+    id: uid(),
+    name: name,
+    amount: Math.round(Number(amount) * 100) / 100,
+    date: date,
+    ts: Date.now()
+  });
+  if(names.indexOf(name) === -1) names.push(name);
+  save();
+  state.lastName = name;
+}
+
+function updateTx(id, name, amount, date){
+  var t = null;
+  for(var i = 0; i < tx.length; i++){ if(tx[i].id === id){ t = tx[i]; break; } }
+  if(!t) return;
+  t.name = name;
+  t.amount = Math.round(Number(amount) * 100) / 100;
+  t.date = date;
+  if(names.indexOf(name) === -1) names.push(name);
+  save();
+}
+
+function deleteTx(id){
+  tx = tx.filter(function(x){ return x.id !== id; });
+  save();
+}
+
+/* =========================================================
+   PLANNER CRUD
+   ========================================================= */
+function planList(key){
+  if(!plans[key]) plans[key] = [];
+  return plans[key];
+}
+function addPlan(key, name, amount){
+  var arr = planList(key);
+  arr.push({
+    id: uid(),
+    name: name,
+    amount: Math.round(Number(amount || 0) * 100) / 100
+  });
+  save();
+}
+function updatePlan(key, id, name, amount){
+  var arr = planList(key);
+  for(var i = 0; i < arr.length; i++){
+    if(arr[i].id === id){
+      arr[i].name = name;
+      arr[i].amount = Math.round(Number(amount || 0) * 100) / 100;
+      break;
+    }
+  }
+  save();
+}
+function deletePlan(key, id){
+  var arr = planList(key);
+  plans[key] = arr.filter(function(x){ return x.id !== id; });
+  save();
+}
+
+/* =========================================================
+   SHARED ROW RENDERERS
+   ========================================================= */
+function nameOptions(sel){
+  var list = names.slice().sort(function(a, b){
+    return a.toLowerCase().localeCompare(b.toLowerCase());
+  });
+  if(sel && list.indexOf(sel) === -1) list.unshift(sel);
+
+  var o = '<option value="">Name</option>';
+  for(var i = 0; i < list.length; i++){
+    var n = list[i];
+    o += '<option value="' + esc(n) + '"' +
+         (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>';
+  }
+  o += '<option value="__new">＋ New name…</option>';
+  return o;
+}
+
+function rowTx(x){
+  if(state.editTx === x.id){
+    return '<tr class="edit" data-id="' + esc(x.id) + '">' +
+      '<td class="c-name"><select class="field e-name">' + nameOptions(x.name) + '</select></td>' +
+      '<td class="c-amt"><input class="field e-amt" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(x.amount) + '"></td>' +
+      '<td class="c-date"><input class="field e-date" type="date" value="' + esc(x.date) + '"></td>' +
+      '</tr>';
+  }
+  return '<tr data-id="' + esc(x.id) + '">' +
+    '<td class="c-name">' + esc(x.name) + '</td>' +
+    '<td class="c-amt">' + fmt(x.amount) + '</td>' +
+    '<td class="c-date">' + esc(fmtDate(x.date)) + '</td>' +
+    '</tr>';
+}
+
+function rowPlan(p){
+  if(state.editPlan === p.id){
+    return '<tr class="edit" data-id="' + esc(p.id) + '">' +
+      '<td class="c-name"><input class="field e-pname" type="text" value="' + esc(p.name) + '"></td>' +
+      '<td class="c-plan"><input class="field e-pamt" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(p.amount) + '"></td>' +
+      '</tr>';
+  }
+  return '<tr data-id="' + esc(p.id) + '">' +
+    '<td class="c-name">' + esc(p.name) + '</td>' +
+    '<td class="c-plan">' + fmt(p.amount) + '</td>' +
+    '</tr>';
+}
+
+/* =========================================================
+   TODAY PAGE
+   ========================================================= */
+function renderToday(){
+  var t = todayISO();
+  var list = tx.filter(function(x){ return x.date === t; });
+  list.sort(cmpTx);
+
+  var total = 0;
+  for(var i = 0; i < list.length; i++) total += list[i].amount;
+
+  var rows;
+  if(list.length === 0){
+    rows = '<tr><td colspan="3" class="empty">No expenses today</td></tr>';
+  }else{
+    rows = list.map(rowTx).join('');
+  }
+
+  document.getElementById('view').innerHTML =
+    '<table class="tbl' + (state.editTx ? ' editing' : '') + '">' +
+      '<thead><tr>' +
+        '<th class="c-name">Name</th>' +
+        '<th class="c-amt">Expense</th>' +
+        '<th class="c-date">Date</th>' +
+      '</tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table>' +
+    '<div class="total"><span>Today</span><b>' + fmt(total) + ' ETB</b></div>';
+
+  bindTxRows();
+}
+
+/* =========================================================
+   SUMMARY PAGE
+   ========================================================= */
+function renderSummary(){
+  var f = state.filter;
+  var list, sub = '';
+
+  if(f === 'today'){
+    var t = todayISO();
+    list = tx.filter(function(x){ return x.date === t; });
+  }
+  else if(f === 'week'){
+    var s = state.sWeekKey;
+    var e = toISO(addDays(fromISO(s), 6));
+    list = tx.filter(function(x){ return x.date >= s && x.date <= e; });
+    sub = '<div class="navrow">' +
+            '<button class="navbtn" data-swk="-1">‹</button>' +
+            '<span class="navtitle">' + rangeLabel(fromISO(s), fromISO(e)) + '</span>' +
+            '<button class="navbtn" data-swk="1">›</button>' +
+          '</div>';
+  }
+  else if(f === 'month'){
+    var p = state.sY + '-' + pad2(state.sM + 1);
+    list = tx.filter(function(x){ return x.date.slice(0, 7) === p; });
+    sub = '<div class="navrow">' +
+            '<button class="navbtn" data-smo="-1">‹</button>' +
+            '<span class="navtitle">' + MONF[state.sM] + ' ' + state.sY + '</span>' +
+            '<button class="navbtn" data-smo="1">›</button>' +
+          '</div>';
+  }
+  else{
+    list = tx.slice();
+  }
+
+  list.sort(cmpTx);
+
+  var total = 0;
+  for(var i = 0; i < list.length; i++) total += list[i].amount;
+
+  var rows;
+  if(list.length === 0){
+    rows = '<tr><td colspan="3" class="empty">No transactions</td></tr>';
+  }else{
+    rows = list.map(rowTx).join('');
+  }
+
+  var tabDefs = [
+    ['today', 'Today'],
+    ['week',  'Week'],
+    ['month', 'Month'],
+    ['all',   'All']
+  ];
+  var tabs = tabDefs.map(function(d){
+    return '<button data-f="' + d[0] + '"' +
+           (f === d[0] ? ' class="on"' : '') + '>' + d[1] + '</button>';
+  }).join('');
+
+  document.getElementById('view').innerHTML =
+    '<div class="tabs">' + tabs + '</div>' +
+    sub +
+    '<table class="tbl' + (state.editTx ? ' editing' : '') + '">' +
+      '<thead><tr>' +
+        '<th class="c-name">Name</th>' +
+        '<th class="c-amt">Expense</th>' +
+        '<th class="c-date">Date</th>' +
+      '</tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table>' +
+    '<div class="total"><span>Total</span><b>' + fmt(total) + ' ETB</b></div>';
+
+  /* filter tabs */
+  var btns = document.querySelectorAll('.tabs button');
+  for(var b = 0; b < btns.length; b++){
+    (function(btn){
+      btn.addEventListener('click', function(){
+        state.filter = btn.dataset.f;
+        state.editTx = null;
+        render();
+      });
+    })(btns[b]);
+  }
+
+  /* week navigation */
+  var wks = document.querySelectorAll('[data-swk]');
+  for(var w = 0; w < wks.length; w++){
+    (function(btn){
+      btn.addEventListener('click', function(){
+        var dir = Number(btn.dataset.swk);
+        state.sWeekKey = toISO(addDays(fromISO(state.sWeekKey), 7 * dir));
+        state.editTx = null;
+        render();
+      });
+    })(wks[w]);
+  }
+
+  /* month navigation */
+  var mos = document.querySelectorAll('[data-smo]');
+  for(var m = 0; m < mos.length; m++){
+    (function(btn){
+      btn.addEventListener('click', function(){
+        var dir = Number(btn.dataset.smo);
+        var mm = state.sM + dir;
+        var yy = state.sY;
+        if(mm < 0){ mm = 11; yy--; }
+        if(mm > 11){ mm = 0; yy++; }
+        state.sM = mm;
+        state.sY = yy;
+        state.editTx = null;
+        render();
+      });
+    })(mos[m]);
+  }
+
+  bindTxRows();
+}
+
+/* =========================================================
+   PLANNER PAGE
+   ========================================================= */
+function setPlanMonth(y, m){
+  state.pY = y;
+  state.pM = m;
+  var weeks = weeksOfMonth(y, m);
+  var tw = toISO(mondayOf(new Date()));
+  state.pWeekKey = weeks.indexOf(tw) !== -1 ? tw : weeks[0];
+  state.editPlan = null;
+  render();
+}
+
+function renderPlanner(){
+  var weeks = weeksOfMonth(state.pY, state.pM);
+  if(weeks.indexOf(state.pWeekKey) === -1) state.pWeekKey = weeks[0];
+
+  var items = plans[state.pWeekKey] || [];
+
+  var total = 0;
+  for(var i = 0; i < items.length; i++) total += (items[i].amount || 0);
+
+  var tabs = weeks.map(function(k, idx){
+    return '<button data-pwk="' + esc(k) + '"' +
+           (k === state.pWeekKey ? ' class="on"' : '') +
+           '>Week ' + (idx + 1) + '</button>';
+  }).join('');
+
+  var mon = fromISO(state.pWeekKey);
+  var sun = addDays(mon, 6);
+
+  var rows;
+  if(items.length === 0){
+    rows = '<tr><td colspan="2" class="empty">No categories</td></tr>';
+  }else{
+    rows = items.map(rowPlan).join('');
+  }
+
+  document.getElementById('view').innerHTML =
+    '<div class="navrow">' +
+      '<button class="navbtn" data-pmo="-1">‹</button>' +
+      '<span class="navtitle">' + MONF[state.pM] + ' ' + state.pY + '</span>' +
+      '<button class="navbtn" data-pmo="1">›</button>' +
+    '</div>' +
+    '<div class="weeks">' + tabs + '</div>' +
+    '<div class="wkrange">' + rangeLabel(mon, sun) + '</div>' +
+    '<table class="tbl' + (state.editPlan ? ' editing' : '') + '">' +
+      '<thead><tr>' +
+        '<th class="c-name">Name</th>' +
+        '<th class="c-plan">Planned</th>' +
+      '</tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table>' +
+    '<div class="total"><span>Total</span><b>' + fmt(total) + ' ETB</b></div>';
+
+  /* month nav */
+  var mos = document.querySelectorAll('[data-pmo]');
+  for(var m = 0; m < mos.length; m++){
+    (function(btn){
+      btn.addEventListener('click', function(){
+        var dir = Number(btn.dataset.pmo);
+        var mm = state.pM + dir;
+        var yy = state.pY;
+        if(mm < 0){ mm = 11; yy--; }
+        if(mm > 11){ mm = 0; yy++; }
+        setPlanMonth(yy, mm);
+      });
+    })(mos[m]);
+  }
+
+  /* week tabs */
+  var wks = document.querySelectorAll('[data-pwk]');
+  for(var w = 0; w < wks.length; w++){
+    (function(btn){
+      btn.addEventListener('click', function(){
+        state.pWeekKey = btn.dataset.pwk;
+        state.editPlan = null;
+        render();
+      });
+    })(wks[w]);
+  }
+
+  bindPlanRows();
+}
+
+/* =========================================================
+   ROW BINDING
+   ========================================================= */
+function bindTxRows(){
+  var rows = document.querySelectorAll('#view tbody tr[data-id]');
+  for(var i = 0; i < rows.length; i++){
+    (function(tr){
+      tr.addEventListener('click', function(e){
+        if(e.target.closest('input,select,button')) return;
+        if(state.editTx === tr.dataset.id) return;
+        state.editTx = tr.dataset.id;
+        state.editPlan = null;
+        render();
+      });
+    })(rows[i]);
+  }
+
+  /* "new name" inside edit selects */
+  var sels = document.querySelectorAll('#view select.e-name');
+  for(var s = 0; s < sels.length; s++){
+    (function(sel){
+      sel.addEventListener('change', function(){
+        if(sel.value !== '__new') return;
+        var n = (prompt('New expense name') || '').trim();
+        if(!n){ sel.value = ''; return; }
+        if(names.indexOf(n) === -1){ names.push(n); save(); }
+        sel.innerHTML = nameOptions(n);
+        sel.value = n;
+      });
+    })(sels[s]);
+  }
+}
+
+function bindPlanRows(){
+  var rows = document.querySelectorAll('#view tbody tr[data-id]');
+  for(var i = 0; i < rows.length; i++){
+    (function(tr){
+      tr.addEventListener('click', function(e){
+        if(e.target.closest('input,select,button')) return;
+        if(state.editPlan === tr.dataset.id) return;
+        state.editPlan = tr.dataset.id;
+        state.editTx = null;
+        render();
+      });
+    })(rows[i]);
+  }
+}
+
+/* =========================================================
+   BOTTOM BAR
+   ========================================================= */
+function renderBar(){
+  var bar  = document.getElementById('bottombar');
+  var view = document.getElementById('view');
+
+  var show = true;
+  var html = '';
+
+  if(state.editTx || state.editPlan){
+    html = '<button class="btn primary" id="bSave" style="flex:1">Save</button>' +
+           '<button class="btn" id="bDel" style="flex:1">Delete</button>' +
+           '<button class="btn" id="bCancel" style="flex:1">Cancel</button>';
+  }
+  else if(state.page === 'today'){
+    html = '<select class="field" id="fName" style="flex:1 1 auto;min-width:0;">' +
+             nameOptions(state.lastName || '') +
+           '</select>' +
+           '<input class="field" id="fAmt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" style="flex:0 0 80px;width:80px;">' +
+           '<button class="btn primary" id="fAdd" style="flex:0 0 auto;">Add</button>';
+  }
+  else if(state.page === 'planner'){
+    html = '<input class="field" id="pName" type="text" placeholder="Category" style="flex:1 1 auto;min-width:0;">' +
+           '<input class="field" id="pAmt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" style="flex:0 0 78px;width:78px;">' +
+           '<button class="btn primary" id="pAdd" style="flex:0 0 auto;">Add</button>';
+  }
+  else{
+    show = false;
+  }
+
+  bar.style.display = show ? 'flex' : 'none';
+  view.style.paddingBottom = show ? '124px' : '72px';
+  bar.innerHTML = html;
+
+  if(!show) return;
+
+  /* ---------- edit mode ---------- */
+  if(state.editTx || state.editPlan){
+    document.getElementById('bSave').addEventListener('click', function(){
+      if(state.editTx) saveTxEdit();
+      else savePlanEdit();
+    });
+    document.getElementById('bDel').addEventListener('click', function(){
+      if(state.editTx) removeTx();
+      else removePlan();
+    });
+    document.getElementById('bCancel').addEventListener('click', function(){
+      state.editTx = null;
+      state.editPlan = null;
+      render();
+    });
+    return;
+  }
+
+  /* ---------- today add bar ---------- */
+  if(state.page === 'today'){
+    var fName = document.getElementById('fName');
+    var fAmt  = document.getElementById('fAmt');
+    var fAdd  = document.getElementById('fAdd');
+
+    fName.addEventListener('change', function(){
+      if(fName.value !== '__new') return;
+      var n = (prompt('New expense name') || '').trim();
+      if(!n){ fName.value = state.lastName || ''; return; }
+      if(names.indexOf(n) === -1){ names.push(n); save(); }
+      state.lastName = n;
+      fName.innerHTML = nameOptions(n);
+      fName.value = n;
+      fAmt.focus();
+    });
+
+    fAdd.addEventListener('click', doAddTx);
+
+    fAmt.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); doAddTx(); }
+    });
+    return;
+  }
+
+  /* ---------- planner add bar ---------- */
+  if(state.page === 'planner'){
+    var pName = document.getElementById('pName');
+    var pAmt  = document.getElementById('pAmt');
+    var pAdd  = document.getElementById('pAdd');
+
+    pAdd.addEventListener('click', doAddPlan);
+    pAmt.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); doAddPlan(); }
+    });
+  }
+}
+
+/* =========================================================
+   ACTIONS
+   ========================================================= */
+function doAddTx(){
+  var sel   = document.getElementById('fName');
+  var amtEl = document.getElementById('fAmt');
+  if(!sel || !amtEl) return;
+
+  var name = sel.value;
+  var amt  = parseFloat(amtEl.value);
+
+  if(!name || name === '__new'){
+    alert('Select an expense name.');
+    return;
+  }
+  if(!isFinite(amt) || amt <= 0){
+    alert('Enter a valid amount.');
+    amtEl.focus();
+    return;
+  }
+
+  addTx(name, amt, todayISO());
+  render();
+}
+
+function saveTxEdit(){
+  var row = document.querySelector('#view tr.edit');
+  if(!row) return;
+
+  var nameEl = row.querySelector('.e-name');
+  var amtEl  = row.querySelector('.e-amt');
+  var dateEl = row.querySelector('.e-date');
+  if(!nameEl || !amtEl || !dateEl) return;
+
+  var name = nameEl.value;
+  var amt  = parseFloat(amtEl.value);
+  var date = dateEl.value;
+
+  if(!name || name === '__new'){ alert('Select an expense name.'); return; }
+  if(!isFinite(amt) || amt <= 0){ alert('Enter a valid amount.'); amtEl.focus(); return; }
+  if(!date){ alert('Choose a date.'); return; }
+
+  updateTx(state.editTx, name, amt, date);
+  state.editTx = null;
+  render();
+}
+
+function removeTx(){
+  if(!confirm('Delete this expense?')) return;
+  deleteTx(state.editTx);
+  state.editTx = null;
+  render();
+}
+
+function doAddPlan(){
+  var nameEl = document.getElementById('pName');
+  var amtEl  = document.getElementById('pAmt');
+  if(!nameEl || !amtEl) return;
+
+  var name = nameEl.value.trim();
+  var amt  = parseFloat(amtEl.value);
+
+  if(!name){ alert('Enter a category name.'); nameEl.focus(); return; }
+  if(amtEl.value !== '' && (!isFinite(amt) || amt < 0)){
+    alert('Enter a valid amount.');
+    amtEl.focus();
+    return;
+  }
+
+  var arr = planList(state.pWeekKey);
+  for(var i = 0; i < arr.length; i++){
+    if(arr[i].name.toLowerCase() === name.toLowerCase()){
+      alert('Category already exists in this week.');
+      return;
+    }
+  }
+
+  addPlan(state.pWeekKey, name, isFinite(amt) ? amt : 0);
+  render();
+}
+
+function savePlanEdit(){
+  var row = document.querySelector('#view tr.edit');
+  if(!row) return;
+
+  var nameEl = row.querySelector('.e-pname');
+  var amtEl  = row.querySelector('.e-pamt');
+  if(!nameEl || !amtEl) return;
+
+  var name = nameEl.value.trim();
+  var amt  = parseFloat(amtEl.value);
+
+  if(!name){ alert('Enter a category name.'); return; }
+  if(amtEl.value !== '' && (!isFinite(amt) || amt < 0)){
+    alert('Enter a valid amount.');
+    return;
+  }
+
+  updatePlan(state.pWeekKey, state.editPlan, name, isFinite(amt) ? amt : 0);
+  state.editPlan = null;
+  render();
+}
+
+function removePlan(){
+  if(!confirm('Delete this category?')) return;
+  deletePlan(state.pWeekKey, state.editPlan);
+  state.editPlan = null;
+  render();
+}
+
+/* =========================================================
+   MASTER RENDER
+   ========================================================= */
+function render(){
+  var navBtns = document.querySelectorAll('#nav button');
+  for(var i = 0; i < navBtns.length; i++){
+    navBtns[i].classList.toggle('on', navBtns[i].dataset.page === state.page);
+  }
+
+  if(state.page === 'today')        renderToday();
+  else if(state.page === 'summary') renderSummary();
+  else                              renderPlanner();
+
+  renderBar();
+}
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+document.getElementById('nav').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-page]');
+  if(!btn) return;
+  if(state.page === btn.dataset.page) return;
+  state.page = btn.dataset.page;
+  state.editTx = null;
+  state.editPlan = null;
+  render();
+});
+
+/* =========================================================
+   GO
+   ========================================================= */
+render();
+
+})();
+</script>
+</body>
+</html>
